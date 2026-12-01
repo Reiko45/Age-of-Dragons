@@ -108,7 +108,7 @@ public final class Config {
         public final ModConfigSpec.DoubleValue movementSpeed;
         public final ModConfigSpec.DoubleValue flyingSpeed;
         public final ModConfigSpec.DoubleValue breathDamage;
-        public final ModConfigSpec.DoubleValue breathRange;
+        public final ModConfigSpec.DoubleValue breathLength;
         public final ModConfigSpec.IntValue breathDuration;
         public final ModConfigSpec.IntValue breathCooldown;
         public final ModConfigSpec.IntValue experience;
@@ -126,7 +126,7 @@ public final class Config {
             movementSpeed = b.comment("Walking speed.").defineInRange("movementSpeed", d.movementSpeed, 0.0, 2.0);
             flyingSpeed = b.comment("Flying speed in blocks per tick.").defineInRange("flyingSpeed", d.flyingSpeed, 0.0, 4.0);
             breathDamage = b.comment("Fire breath damage per hit (hits twice a second).").defineInRange("breathDamage", d.breathDamage, 0.0, 2048.0);
-            breathRange = b.comment("Fire breath range in blocks.").defineInRange("breathRange", d.breathRange, 1.0, 64.0);
+            breathLength = b.comment("How far the fire stream reaches, in blocks.").defineInRange("breathLength", d.breathLength, 1.0, 64.0);
             breathDuration = b.comment("How long one breath lasts, in ticks.").defineInRange("breathDurationTicks", d.breathDuration, 1, 400);
             breathCooldown = b.comment("Ticks between breaths.").defineInRange("breathCooldownTicks", d.breathCooldown, 0, 2400);
             experience = b.comment("Experience dropped on death.").defineInRange("experience", d.experience, 0, 100_000);

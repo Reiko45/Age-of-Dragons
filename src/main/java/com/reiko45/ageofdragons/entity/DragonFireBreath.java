@@ -3,8 +3,6 @@ package com.reiko45.ageofdragons.entity;
 import com.reiko45.ageofdragons.Config;
 import com.reiko45.ageofdragons.registry.ModDamageTypes;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -19,18 +17,22 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.EventHooks;
 
 /**
- * Server-side fire breath: a cone of flame from the dragon's mouth. Damage, range, duration and cooldown come from
- * the dragon's tier.
+ * Server-side fire breath: a stream of fire from the dragon's mouth. Damage, length, duration and cooldown come from
+ * the dragon's tier. The fire is drawn on the client by the flame stream ({@link DragonFlameStream}); no particles
+ * are sent. Damage follows what is drawn: the flame front travels out at the same speed, through the same narrow cone.
  */
 public class DragonFireBreath {
     /** Ticks between damage pulses. Matches vanilla's hurt-immunity window so every pulse lands. */
     public static final int DAMAGE_INTERVAL = 10;
-    /** Half-angle of the flame cone, in degrees. The rendered fire jet (DragonFlameLayer) uses the same cone. */
-    public static final double CONE_HALF_ANGLE = 28.0;
+    /** Half-angle of the burning cone, in degrees: the drawn stream's width including its spread. */
+    public static final double CONE_HALF_ANGLE = 15.0;
+    /** Ticks for the flame front to travel the whole breath length (also each drawn flame's lifetime). */
+    public static final int FRONT_TICKS = 16;
     private static final double CONE_COS = Math.cos(Math.toRadians(CONE_HALF_ANGLE));
 
     private final DragonEntity dragon;
     private int ticksLeft;
+    private int elapsed;
     private int cooldown;
 
     public DragonFireBreath(DragonEntity dragon) {
@@ -41,14 +43,21 @@ public class DragonFireBreath {
         return this.cooldown <= 0 && !this.dragon.isBreathing();
     }
 
-    public double range() {
-        return this.dragon.stats().breathRange.get();
+    /** How far the fire stream reaches, in blocks. */
+    public double length() {
+        return this.dragon.stats().breathLength.get();
+    }
+
+    /** How far the flame front has travelled so far in this breath (it grows to {@link #length()}). */
+    public double reach() {
+        return this.length() * Math.min(1.0, this.elapsed / (double) FRONT_TICKS);
     }
 
     /** Starts a breath. Callers should check {@link #isReady()} first. */
     public void start() {
         Config.TierStats stats = this.dragon.stats();
         this.ticksLeft = stats.breathDuration.get();
+        this.elapsed = 0;
         this.cooldown = stats.breathCooldown.get() + this.ticksLeft;
         this.dragon.setBreathing(true);
         this.dragon.playSound(SoundEvents.BLAZE_SHOOT, 1.0F + 0.4F * this.dragon.getTier(), this.dragon.tierPitch() * 0.8F);
@@ -70,14 +79,14 @@ public class DragonFireBreath {
             this.stop();
             return;
         }
+        this.elapsed++;
         if (!(this.dragon.level() instanceof ServerLevel level)) {
             return;
         }
 
         Vec3 origin = this.mouthPosition();
         Vec3 dir = this.direction(origin);
-        double range = this.range();
-        this.spawnParticles(level, origin, dir, range);
+        double range = this.reach();
 
         if (this.ticksLeft % 6 == 0) {
             level.playSound(null, origin.x, origin.y, origin.z, SoundEvents.FIRECHARGE_USE, SoundSource.HOSTILE,
@@ -110,25 +119,6 @@ public class DragonFireBreath {
             }
         }
         return this.dragon.getViewVector(1.0F);
-    }
-
-    private void spawnParticles(ServerLevel level, Vec3 origin, Vec3 dir, double range) {
-        ParticleOptions flame = this.dragon.getTier() >= 5 ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.FLAME;
-        // The fire itself is rendered as a jet (DragonFlameLayer); these are just stray sparks around it.
-        int count = 2 + this.dragon.getTier();
-        double speed = range / 16.0;
-        for (int i = 0; i < count; i++) {
-            double spread = 0.18;
-            double vx = dir.x + (this.dragon.getRandom().nextDouble() - 0.5) * spread;
-            double vy = dir.y + (this.dragon.getRandom().nextDouble() - 0.5) * spread;
-            double vz = dir.z + (this.dragon.getRandom().nextDouble() - 0.5) * spread;
-            // count = 0 makes (vx, vy, vz) the particle's velocity, scaled by speed.
-            level.sendParticles(flame, origin.x, origin.y, origin.z, 0, vx, vy, vz, speed * (0.7 + this.dragon.getRandom().nextDouble() * 0.6));
-        }
-        if (this.dragon.getRandom().nextInt(3) == 0) {
-            Vec3 p = origin.add(dir.scale(range * this.dragon.getRandom().nextDouble()));
-            level.sendParticles(ParticleTypes.LARGE_SMOKE, p.x, p.y, p.z, 1, 0.3, 0.3, 0.3, 0.01);
-        }
     }
 
     private void damageCone(ServerLevel level, Vec3 origin, Vec3 dir, double range) {

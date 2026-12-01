@@ -70,7 +70,7 @@ public class DragonFlyAttackGoal extends Goal {
 
         switch (this.phase) {
             case CIRCLE -> {
-                double radius = Math.max(6.0, this.dragon.getBreath().range() * 0.7) + width;
+                double radius = Math.max(6.0, this.dragon.getBreath().length() * 0.55) + width;
                 double flySpeed = this.dragon.getAttributeValue(Attributes.FLYING_SPEED);
                 this.angle += this.direction * flySpeed / radius;
                 double x = target.getX() + Math.cos(this.angle) * radius;
@@ -80,7 +80,7 @@ public class DragonFlyAttackGoal extends Goal {
                 this.dragon.getMoveControl().setWantedPosition(x, y, z, 1.0);
 
                 double distance = this.dragon.distanceTo(target);
-                if (this.dragon.getBreath().isReady() && distance <= this.dragon.getBreath().range() + width
+                if (this.dragon.getBreath().isReady() && distance <= this.dragon.getBreath().length() + width
                         && this.dragon.hasLineOfSight(target) && this.dragon.getRandom().nextInt(10) == 0) {
                     this.dragon.getBreath().start();
                 }

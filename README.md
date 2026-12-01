@@ -15,21 +15,20 @@ Requires **NeoForge 21.1.x** and **GeckoLib 4.9.x** (`geckolib-neoforge-1.21.1`)
 
 | | |
 |---|---|
-| ![A Wyrm breathing fire](docs/ingame_fire_breath.png) | ![An Ancient Dragon breathing blue soul fire](docs/ingame_blue_fire_breath.png) |
-
-![An Elder Dragon breathing fire at night](docs/ingame_fire_breath_night.png)
+| ![A Wyrm breathing a stream of fire](docs/ingame_fire_breath.png) | ![An Ancient Dragon breathing blue soul fire from the air](docs/ingame_blue_fire_breath.png) |
+| ![A Wyrm breathing fire at night](docs/ingame_fire_breath_night.png) | ![Fire rolling toward you when a dragon breathes at you](docs/ingame_fire_breath_head_on.png) |
 
 ![The five tier models in Blockbench](docs/blockbench_tiers.png)
 
 ## The tiers
 
-| Tier | Name | Size (back height / length / wingspan) | Health | Bite | Armor / Toughness | Fire breath (per hit) | Breath range |
+| Tier | Name | Size (back height / length / wingspan) | Health | Bite | Armor / Toughness | Fire breath (per hit) | Breath length |
 |---|---|---|---|---|---|---|---|
-| 1 | Whelp | 2.2 / 8 / 6 blocks | 200 | 6 | 4 / 0 | 2 | 6 blocks |
-| 2 | Drake | 2.8 / 13 / 13 blocks | 500 | 10 | 8 / 2 | 3 | 8 blocks |
-| 3 | Wyrm | 3.5 / 16 / 16 blocks | 1000 | 15 | 12 / 4 | 4.5 | 11 blocks |
-| 4 | Elder Dragon | 4.4 / 21 / 21 blocks | 1500 | 22 | 16 / 8 | 6.5 | 14 blocks |
-| 5 | Ancient Dragon | 5.6 / 26 / 25 blocks | 2000 | 30 | 20 / 12 | 9 | 18 blocks |
+| 1 | Whelp | 2.2 / 8 / 6 blocks | 200 | 6 | 4 / 0 | 2 | 10 blocks |
+| 2 | Drake | 2.8 / 13 / 13 blocks | 500 | 10 | 8 / 2 | 3 | 13 blocks |
+| 3 | Wyrm | 3.5 / 16 / 16 blocks | 1000 | 15 | 12 / 4 | 4.5 | 17 blocks |
+| 4 | Elder Dragon | 4.4 / 21 / 21 blocks | 1500 | 22 | 16 / 8 | 6.5 | 22 blocks |
+| 5 | Ancient Dragon | 5.6 / 26 / 25 blocks | 2000 | 30 | 20 / 12 | 9 | 28 blocks |
 
 Sizes are Skyrim-like: a player is 1.8 blocks tall, so even a Whelp's back is above your head, and a tier 3 Wyrm is
 about the size of a Skyrim dragon. Hitboxes cover the body (3.4 × 2.7 blocks for tier 1, up to 6.1 × 4.9 for tier 5);
@@ -40,7 +39,7 @@ so the mod raises that cap at startup (through an access transformer). Tier 4 an
 No other mob's health changes. Size uses vanilla's `scale` attribute, so the hitbox, the model and the shadow all grow
 together.
 
-Every number (health, damage, armor, size, speed, breath, XP, spawn weights, growth) is in
+Every number (health, damage, armor, size, speed, breath length and damage, XP, spawn weights, growth) is in
 `config/age_of_dragons-common.toml`. Each tier's size is its `size` setting (1.0 = a 1.6 × 1.3 block hitbox; defaults
 2.1 / 2.4 / 2.7 / 3.2 / 3.8).
 
@@ -49,9 +48,12 @@ Every number (health, damage, armor, size, speed, breath, XP, spawn weights, gro
 - **Hostile.** Dragons attack players. They also hunt animals (configurable), which feeds their growth.
 - **Flight.** Dragons take off when their target is above them, far away or unreachable on foot. In the air they
   circle the target raining fire, then dive in for a bite and climb away. They land again after a while.
-- **Fire breath.** A jet of real fire (the same animated flames as burning blocks) pours out of the dragon's mouth,
-  follows its head, and glows in the dark. It damages and ignites everything in the cone, and sets blocks on fire if
-  the `mobGriefing` gamerule is on. Range, damage and duration scale with tier. Tier 5 breathes blue soul fire.
+- **Fire breath.** A long stream of real fire (the same animated flames as burning blocks) pours out of the dragon's
+  mouth. It leaves the jaws as a narrow, white-hot jet, travels out, and billows into flames that lick upward, with a
+  ragged, flickering end. Each flame keeps flying the way it left the mouth, so the stream sweeps in arcs when the
+  head moves, and keeps burning out after the dragon stops breathing. No particles. Damage follows the visible fire:
+  it reaches as far as the flames have travelled, through a 15° cone, igniting everything it touches, and sets blocks
+  on fire if the `mobGriefing` gamerule is on. Tier 5 breathes blue soul fire.
 - **Melee.** Bite and claw damage scale with tier. Reach grows with the dragon's size.
 - **Growth.** A kill gives growth points equal to the victim's max health (×2 for players), plus +1 point every 30
   seconds. 150 / 400 / 900 / 2000 points take a dragon to tier 2 / 3 / 4 / 5. Growing up fully heals the dragon, and
@@ -105,7 +107,7 @@ If you edit a model in Blockbench by hand, export from Blockbench (*File → Exp
 *Export Animations*) over the files above and stop using the generator scripts, or they will overwrite your changes.
 Keep the bone names the animations use (`body`, `neck1`, `neck2`, `skull`, `jaw`, `tail1`–`tail4`, `wing_left`,
 `wing_left_tip`, the `*_leg` / `*_leg_lower` bones and their right-side twins). `head` is turned in code toward where
-the dragon looks (keep it without rotation; pose the head through `skull`), and the fire jet comes out of the empty
+the dragon looks (keep it without rotation; pose the head through `skull`), and the fire stream comes out of the empty
 `mouth` bone at the tip of the snout. In Blockbench the models look twice as big as they do in game, because the
 renderer draws them at half size.
 
@@ -133,9 +135,10 @@ and that the tail motion never jumps.
 - `entity/DragonTier.java`: default stats per tier
 - `Config.java`: config file (per-tier stats, spawning, growth, breath)
 - `entity/DragonEntity.java`: the dragon (tiers, growth, flight physics, save data, GeckoLib controllers)
-- `entity/DragonFireBreath.java`: fire breath cone, damage, particles, block fires
+- `entity/DragonFireBreath.java`: fire breath timing, damage cone and travelling flame front, block fires
+- `entity/DragonFlameStream.java`: the flames of a breath (client side): where each one is, how big, how long it lives
 - `entity/DragonTailMotion.java`: procedural tail animation (no loop)
 - `entity/ai/`: flight steering (`DragonMoveControl`) and goals (take off, land, air attack, wander, melee + breath)
 - `client/`: GeckoLib model (model and texture per tier), renderer (half-size drawing, glow layer) and
-  `DragonFlameLayer` (the fire jet, drawn from the `mouth` bone)
+  the fire: `DragonMouthLayer` records where the `mouth` bone is, `DragonFlameRenderer` draws the stream
 - `gametest/DragonGameTests.java`: automated in-game tests

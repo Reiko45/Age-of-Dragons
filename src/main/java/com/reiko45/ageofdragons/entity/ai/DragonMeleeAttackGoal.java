@@ -33,7 +33,7 @@ public class DragonMeleeAttackGoal extends MeleeAttackGoal {
         if (target == null || !this.dragon.getBreath().isReady() || this.dragon.isWithinMeleeAttackRange(target)) {
             return;
         }
-        double reach = this.dragon.getBreath().range() + this.dragon.getBbWidth() * 0.5;
+        double reach = this.dragon.getBreath().length() + this.dragon.getBbWidth() * 0.5;
         if (this.dragon.distanceTo(target) <= reach && this.dragon.hasLineOfSight(target) && this.dragon.getRandom().nextInt(15) == 0) {
             this.dragon.getBreath().start();
         }

@@ -3,6 +3,8 @@ package com.reiko45.ageofdragons.gametest;
 import com.reiko45.ageofdragons.AgeOfDragons;
 import com.reiko45.ageofdragons.Config;
 import com.reiko45.ageofdragons.entity.DragonEntity;
+import com.reiko45.ageofdragons.entity.DragonFireBreath;
+import com.reiko45.ageofdragons.entity.DragonFlameStream;
 import com.reiko45.ageofdragons.entity.DragonTailMotion;
 import com.reiko45.ageofdragons.entity.DragonTier;
 import com.reiko45.ageofdragons.registry.ModEntities;
@@ -225,6 +227,66 @@ public final class DragonGameTests {
         dragon.setPosRaw(start.x, start.y, start.z);
         helper.assertTrue(maxStep < 12.0F, "tail moved " + maxStep + " degrees in one tick");
         helper.assertTrue(maxYaw > 5.0F, "tail barely moves: max " + maxYaw + " degrees");
+        helper.succeed();
+    }
+
+    /** The flame front travels out of the mouth: the burning reach starts near zero and grows to the full length. */
+    @GameTest(template = ARENA)
+    public static void breathFrontTravels(GameTestHelper helper) {
+        DragonEntity dragon = helper.spawn(ModEntities.DRAGON.get(), CENTER);
+        dragon.setNoAi(true);
+        dragon.setTier(2, true);
+        DragonFireBreath breath = dragon.getBreath();
+        breath.start();
+        double length = breath.length();
+        helper.assertTrue(Math.abs(length - DragonTier.DRAKE.breathLength) < EPSILON, "tier 2 breath length should be "
+                + DragonTier.DRAKE.breathLength + ", is " + length);
+        double last = breath.reach();
+        helper.assertTrue(last < length * 0.1, "the flame front should start at the mouth, reach is " + last);
+        for (int t = 1; t <= DragonFireBreath.FRONT_TICKS + 4; t++) {
+            breath.tick();
+            double reach = breath.reach();
+            helper.assertTrue(reach >= last && reach <= length + EPSILON, "reach should grow to the length, tick " + t + ": " + reach);
+            last = reach;
+        }
+        helper.assertTrue(Math.abs(last - length) < EPSILON, "the flame front should reach the full length, is " + last);
+        breath.stop();
+        helper.succeed();
+    }
+
+    /**
+     * The drawn fire stream flows away from the mouth (every flame moves further out each tick, positions stay finite)
+     * and burns out completely within a flame's lifetime after the breath stops.
+     */
+    @GameTest(template = ARENA)
+    public static void flameStreamFlowsAndDies(GameTestHelper helper) {
+        DragonEntity dragon = helper.spawn(ModEntities.DRAGON.get(), CENTER);
+        dragon.setNoAi(true);
+        dragon.setTier(3, true);
+        DragonFlameStream stream = dragon.getFlameStream();
+        dragon.setBreathing(true);
+        Vec3 mouth = dragon.getBreath().mouthPosition();
+        for (int t = 0; t < 30; t++) {
+            stream.tick(dragon);
+            float before = stream.renderTime(0.0F);
+            float after = stream.renderTime(1.0F);
+            for (int i = 0; i < stream.capacity(); i++) {
+                if (!stream.isAlive(i, before) || !stream.isAlive(i, after)) {
+                    continue;
+                }
+                Vec3 a = stream.position(i, before);
+                Vec3 b = stream.position(i, after);
+                helper.assertTrue(Double.isFinite(b.x) && Double.isFinite(b.y) && Double.isFinite(b.z), "flame position is not finite");
+                helper.assertTrue(b.distanceTo(mouth) > a.distanceTo(mouth), "flame " + i + " should move away from the mouth");
+                helper.assertTrue(stream.radius(i, after) <= stream.streamLength(i), "flame is too wide");
+            }
+        }
+        helper.assertTrue(stream.hasLivePuffs(stream.renderTime(1.0F)), "there should be fire while breathing");
+        dragon.setBreathing(false);
+        for (int t = 0; t <= Math.ceil(DragonFlameStream.MAX_LIFETIME); t++) {
+            stream.tick(dragon);
+        }
+        helper.assertTrue(!stream.hasLivePuffs(stream.renderTime(1.0F)), "the fire should burn out after the breath stops");
         helper.succeed();
     }
 

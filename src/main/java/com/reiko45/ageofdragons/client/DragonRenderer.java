@@ -10,7 +10,8 @@ import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 /**
  * GeckoLib renderer. The models are built at 2x resolution (32 model pixels per block), so they are drawn at half
  * size. GeckoLib also applies the entity's scale attribute, which makes each tier bigger. Eyes, runes and veins glow
- * through {@code tier_N_glowmask.png}, and fire breath is drawn by {@link DragonFlameLayer}.
+ * through {@code tier_N_glowmask.png}. Fire breath is drawn by {@link DragonFlameRenderer}, pouring out of the mouth
+ * position recorded by {@link DragonMouthLayer}.
  */
 public class DragonRenderer extends GeoEntityRenderer<DragonEntity> {
     /** Model pixels per vanilla pixel in the dragon models (see tools/model/build_dragon.py). */
@@ -21,7 +22,7 @@ public class DragonRenderer extends GeoEntityRenderer<DragonEntity> {
         super(context, new DragonModel());
         this.withScale(1.0F / MODEL_RESOLUTION);
         this.addRenderLayer(new AutoGlowingGeoLayer<>(this));
-        this.addRenderLayer(new DragonFlameLayer(this));
+        this.addRenderLayer(new DragonMouthLayer(this));
         this.shadowRadius = BASE_SHADOW;
     }
 
@@ -29,5 +30,6 @@ public class DragonRenderer extends GeoEntityRenderer<DragonEntity> {
     public void render(DragonEntity dragon, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
         this.shadowRadius = BASE_SHADOW * dragon.getScale();
         super.render(dragon, entityYaw, partialTick, poseStack, bufferSource, packedLight);
+        DragonFlameRenderer.render(dragon, partialTick, poseStack, bufferSource);
     }
 }

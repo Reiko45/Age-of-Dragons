@@ -8,12 +8,12 @@ package com.reiko45.ageofdragons.entity;
  * (~16 blocks long with a ~16 block wingspan). Tier 1 is ~8 blocks long, tier 5 ~26.
  */
 public enum DragonTier {
-    //            name              scale  health  bite  armor tough  kbRes  walk   fly    breathDmg range dur  cooldown xp   eggBg     eggSpots
-    WHELP(1,      "whelp",          2.1,   200,    6,    4,    0,     0.2,   0.25,  0.50,  2.0,      6,    30,  140,     20,  0x3F7D3A, 0xC9E07A),
-    DRAKE(2,      "drake",          2.4,   500,    10,   8,    2,     0.4,   0.27,  0.56,  3.0,      8,    35,  130,     50,  0x2B5C9E, 0x9FD3F2),
-    WYRM(3,       "wyrm",           2.7,   1000,   15,   12,   4,     0.6,   0.29,  0.62,  4.5,      11,   40,  120,     100, 0x8E1F1A, 0xF29A3A),
-    ELDER(4,      "elder_dragon",   3.2,   1500,   22,   16,   8,     0.8,   0.31,  0.68,  6.5,      14,   50,  110,     200, 0x2A1F3D, 0xB067E0),
-    ANCIENT(5,    "ancient_dragon", 3.8,   2000,   30,   20,   12,    1.0,   0.33,  0.74,  9.0,      18,   60,  100,     400, 0x8A6A12, 0xFFF1A8);
+    //            name              scale  health  bite  armor tough  kbRes  walk   fly    breathDmg length dur cooldown xp   eggBg     eggSpots
+    WHELP(1,      "whelp",          2.1,   200,    6,    4,    0,     0.2,   0.25,  0.50,  2.0,      10,   30,  140,     20,  0x3F7D3A, 0xC9E07A),
+    DRAKE(2,      "drake",          2.4,   500,    10,   8,    2,     0.4,   0.27,  0.56,  3.0,      13,   35,  130,     50,  0x2B5C9E, 0x9FD3F2),
+    WYRM(3,       "wyrm",           2.7,   1000,   15,   12,   4,     0.6,   0.29,  0.62,  4.5,      17,   40,  120,     100, 0x8E1F1A, 0xF29A3A),
+    ELDER(4,      "elder_dragon",   3.2,   1500,   22,   16,   8,     0.8,   0.31,  0.68,  6.5,      22,   50,  110,     200, 0x2A1F3D, 0xB067E0),
+    ANCIENT(5,    "ancient_dragon", 3.8,   2000,   30,   20,   12,    1.0,   0.33,  0.74,  9.0,      28,   60,  100,     400, 0x8A6A12, 0xFFF1A8);
 
     public static final int MIN = 1;
     public static final int MAX = 5;
@@ -29,7 +29,7 @@ public enum DragonTier {
     public final double movementSpeed;
     public final double flyingSpeed;
     public final double breathDamage;
-    public final double breathRange;
+    public final double breathLength;
     public final int breathDuration;
     public final int breathCooldown;
     public final int experience;
@@ -37,7 +37,7 @@ public enum DragonTier {
     public final int eggHighlight;
 
     DragonTier(int level, String id, double scale, double health, double attackDamage, double armor, double armorToughness,
-               double knockbackResistance, double movementSpeed, double flyingSpeed, double breathDamage, double breathRange,
+               double knockbackResistance, double movementSpeed, double flyingSpeed, double breathDamage, double breathLength,
                int breathDuration, int breathCooldown, int experience, int eggBackground, int eggHighlight) {
         this.level = level;
         this.id = id;
@@ -50,7 +50,7 @@ public enum DragonTier {
         this.movementSpeed = movementSpeed;
         this.flyingSpeed = flyingSpeed;
         this.breathDamage = breathDamage;
-        this.breathRange = breathRange;
+        this.breathLength = breathLength;
         this.breathDuration = breathDuration;
         this.breathCooldown = breathCooldown;
         this.experience = experience;

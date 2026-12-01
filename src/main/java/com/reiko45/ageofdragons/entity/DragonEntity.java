@@ -93,9 +93,8 @@ public class DragonEntity extends Monster implements GeoEntity {
 
     private int growthPoints;
     private boolean hasGrown;
-    /** Client-side: how far the rendered fire jet is out (0..1), so it bursts out and dies away smoothly. */
-    private float flamePower;
-    private float flamePowerO;
+    /** Client-side: the fire stream being breathed (drawn by DragonFlameRenderer). */
+    private final DragonFlameStream flameStream = new DragonFlameStream();
     /** Ticks spent in the current flight; used by the landing goal. */
     private int flightTicks;
 
@@ -230,9 +229,8 @@ public class DragonEntity extends Monster implements GeoEntity {
         return this.breath;
     }
 
-    /** Client-side fire jet strength (0 = off, 1 = full length), interpolated for rendering. */
-    public float getFlamePower(float partialTick) {
-        return Mth.lerp(partialTick, this.flamePowerO, this.flamePower);
+    public DragonFlameStream getFlameStream() {
+        return this.flameStream;
     }
 
     public DragonTailMotion getTailMotion() {
@@ -395,8 +393,7 @@ public class DragonEntity extends Monster implements GeoEntity {
         super.tick();
         if (this.level().isClientSide) {
             this.tailMotion.tick(this);
-            this.flamePowerO = this.flamePower;
-            this.flamePower = this.isBreathing() ? Math.min(1.0F, this.flamePower + 0.25F) : Math.max(0.0F, this.flamePower - 0.2F);
+            this.flameStream.tick(this);
         } else {
             this.breath.tick();
             if (this.isFlying()) {
@@ -439,6 +436,9 @@ public class DragonEntity extends Monster implements GeoEntity {
     @Override
     public AABB getBoundingBoxForCulling() {
         double reach = this.getBbWidth() * 2.2;
+        if (this.level().isClientSide && this.flameStream.hasLivePuffs(this.flameStream.renderTime(1.0F))) {
+            reach = Math.max(reach, this.breath.length() + 4.0); // keep a long fire stream on screen
+        }
         return this.getBoundingBox().inflate(reach, this.getBbHeight() * 1.2, reach);
     }
 
