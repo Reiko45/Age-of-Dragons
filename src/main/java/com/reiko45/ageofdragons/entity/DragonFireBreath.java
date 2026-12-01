@@ -25,8 +25,9 @@ import net.neoforged.neoforge.event.EventHooks;
 public class DragonFireBreath {
     /** Ticks between damage pulses. Matches vanilla's hurt-immunity window so every pulse lands. */
     public static final int DAMAGE_INTERVAL = 10;
-    /** Half-angle of the flame cone. */
-    private static final double CONE_COS = Math.cos(Math.toRadians(28.0));
+    /** Half-angle of the flame cone, in degrees. The rendered fire jet (DragonFlameLayer) uses the same cone. */
+    public static final double CONE_HALF_ANGLE = 28.0;
+    private static final double CONE_COS = Math.cos(Math.toRadians(CONE_HALF_ANGLE));
 
     private final DragonEntity dragon;
     private int ticksLeft;
@@ -113,7 +114,8 @@ public class DragonFireBreath {
 
     private void spawnParticles(ServerLevel level, Vec3 origin, Vec3 dir, double range) {
         ParticleOptions flame = this.dragon.getTier() >= 5 ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.FLAME;
-        int count = 4 + this.dragon.getTier() * 2;
+        // The fire itself is rendered as a jet (DragonFlameLayer); these are just stray sparks around it.
+        int count = 2 + this.dragon.getTier();
         double speed = range / 16.0;
         for (int i = 0; i < count; i++) {
             double spread = 0.18;

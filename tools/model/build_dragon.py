@@ -274,7 +274,10 @@ def build(tier):
     sw, sh, sd = D["skull"]
     nw, nh, nd = D["snout"]
     ph = [0, p2[1], p2[2] - n2l + 2]
-    head = m.bone("head", "neck2", ph, [D["head_rest"], 0, 0])
+    # "head" has no rest rotation: GeckoLib overwrites it every frame to turn toward where the dragon looks.
+    # "skull" carries the rest pose (levelling the head against the raised neck) and the head animations.
+    m.bone("head", "neck2", ph)
+    head = m.bone("skull", "head", ph, [D["head_rest"], 0, 0])
     skull_bottom = ph[1] - sh / 2
     skull_front = ph[2] - sd + 3
     head.box(0, skull_bottom, ph[2] - sd / 2 + 3, sw, sh, sd, "skull")
@@ -303,14 +306,14 @@ def build(tier):
         for k in range(D["cheek"]):
             cz = skull_front + sd * (0.45 + 0.2 * k)
             cy = skull_bottom + 3 + k * 2
-            cheek = m.bone(f"cheek_{'left' if s > 0 else 'right'}_{k + 1}", "head", [s * (sw / 2), cy, cz],
+            cheek = m.bone(f"cheek_{'left' if s > 0 else 'right'}_{k + 1}", "skull", [s * (sw / 2), cy, cz],
                            [10, 40 * s, 0])
             cheek.box(s * (sw / 2), cy - 1, cz + 3, 2, 2, 7, ("horn", 1, 3), key="cheekspike")
     # eyes are painted on the skull; whelps get big eyes
     # jaw: broad back, narrower front, tongue and lower teeth inside
     jw, jd = nw - 2, nd + sd - 5
     pj = [0, snout_bottom, skull_front + sd - 4]
-    jaw = m.bone("jaw", "head", pj)
+    jaw = m.bone("jaw", "skull", pj)
     jaw_front = pj[2] - jd
     jb = round(jd * 0.6)
     jaw.box(0, snout_bottom - 4, pj[2] - jb / 2, jw, 4, jb, "jaw")
@@ -323,15 +326,17 @@ def build(tier):
         cx = (k - (D["chin"] - 1) / 2) * 3
         chin = m.bone(f"chin_spike_{k + 1}", "jaw", [cx, snout_bottom - 4, skull_front + 2 + k % 2 * 3], [-35, 0, 0])
         chin.box(cx, snout_bottom - 5, skull_front + 5 + k % 2 * 3, 2, 2, 6, ("horn", 1, 3), key="chinspike")
+    # flame anchor: the fire jet (DragonFlameLayer) pours out of here, along -Z
+    m.bone("mouth", "skull", [0, snout_bottom + nh * 0.35, snout_front])
     # horns
     for hi, spec in enumerate(D["horns"]):
         hx, hyf, hzf = spec["at"]
         for s in (1, -1):
             base = (s * min(hx, sw / 2 - 1), skull_bottom + sh * hyf, skull_front + sd * hzf - 2)
-            horn(m, "head", f"horn_{hi + 1}_{'left' if s > 0 else 'right'}", base, spec["yaw"], spec["pitch"],
+            horn(m, "skull", f"horn_{hi + 1}_{'left' if s > 0 else 'right'}", base, spec["yaw"], spec["pitch"],
                  spec["segs"], spec["curve"], s)
     if D["nose_horn"]:
-        nb = m.bone("nose_horn", "head", [0, snout_bottom + nh, snout_front + 4], [70, 0, 0])
+        nb = m.bone("nose_horn", "skull", [0, snout_bottom + nh, snout_front + 4], [70, 0, 0])
         nb.box(0, snout_bottom + nh - 1.5, snout_front + 6, 4, 4, 5, ("horn", 0, 3), key="nosehorn0")
         nb.box(0, snout_bottom + nh - 1, snout_front + 10, 2, 2, 4, ("horn", 2, 3), key="nosehorn1")
     if D["ear_fins"]:
@@ -887,7 +892,7 @@ def animations():
     idle = folded_wings(breathe=2)
     idle.update({
         "neck1": {"rotation": [wave(90, 3), 0, 0]},
-        "head": {"rotation": [wave(90, -2, phase=0.3), wave(90, 6, phase=0.5), 0]},
+        "skull": {"rotation": [wave(90, -2, phase=0.3), wave(90, 6, phase=0.5), 0]},
         "body": {"position": [0, wave(90, 0.6), 0]},
     })
     anims["animation.dragon.idle"] = {"loop": True, "animation_length": 4.0, "bones": idle}
@@ -916,7 +921,7 @@ def animations():
         "wing_right_tip": {"rotation": [0, 0, wave(300, -25, phase=0.12)]},
         "body": {"position": [0, wave(300, 1.6, phase=0.1), 0]},
         "neck1": {"rotation": [15, 0, 0]},
-        "head": {"rotation": [-10, 0, 0]},
+        "skull": {"rotation": [-10, 0, 0]},
     }
     fly.update(tuck)
     anims["animation.dragon.fly"] = {"loop": True, "animation_length": 1.2, "bones": fly}
@@ -928,7 +933,7 @@ def animations():
         "wing_right_tip": {"rotation": [0, 0, wave(400, -30, phase=0.08)]},
         "body": {"rotation": [-18, 0, 0], "position": [0, wave(400, 2.0, phase=0.1), 0]},
         "neck1": {"rotation": [12, 0, 0]},
-        "head": {"rotation": [8, 0, 0]},
+        "skull": {"rotation": [8, 0, 0]},
         "front_left_leg": {"rotation": [20, 0, 0]}, "front_right_leg": {"rotation": [20, 0, 0]},
         "back_left_leg": {"rotation": [25, 0, 0]}, "back_right_leg": {"rotation": [25, 0, 0]},
     }
@@ -937,20 +942,20 @@ def animations():
     anims["animation.dragon.breath"] = {"loop": True, "animation_length": 1.0, "bones": {
         "neck1": {"rotation": [15, 0, 0]},
         "neck2": {"rotation": [5, 0, 0]},
-        "head": {"rotation": [wave(720, 2, offset=-18), 0, 0]},
+        "skull": {"rotation": [wave(720, 2, offset=-18), 0, 0]},
         "jaw": {"rotation": [wave(1080, 4, offset=38), 0, 0]},
     }}
 
     anims["animation.dragon.bite"] = {"loop": False, "animation_length": 0.5, "bones": {
         "neck1": {"rotation": {"0.0": [0, 0, 0], "0.15": [-14, 0, 0], "0.3": [22, 0, 0], "0.5": [0, 0, 0]}},
-        "head": {"rotation": {"0.0": [0, 0, 0], "0.15": [-20, 0, 0], "0.3": [12, 0, 0], "0.5": [0, 0, 0]}},
+        "skull": {"rotation": {"0.0": [0, 0, 0], "0.15": [-20, 0, 0], "0.3": [12, 0, 0], "0.5": [0, 0, 0]}},
         "jaw": {"rotation": {"0.0": [0, 0, 0], "0.15": [45, 0, 0], "0.25": [0, 0, 0], "0.5": [0, 0, 0]}},
     }}
 
     spread = {"wing_left": [0, 0, -20], "wing_right": [0, 0, 20], "wing_left_tip": [0, 0, 10], "wing_right_tip": [0, 0, -10]}
     roar = {
         "neck1": {"rotation": {"0.0": [0, 0, 0], "0.4": [-22, 0, 0], "1.6": [-22, 0, 0], "2.0": [0, 0, 0]}},
-        "head": {"rotation": {"0.0": [0, 0, 0], "0.4": [-35, 0, 0], "1.6": [-35, 0, 0], "2.0": [0, 0, 0]}},
+        "skull": {"rotation": {"0.0": [0, 0, 0], "0.4": [-35, 0, 0], "1.6": [-35, 0, 0], "2.0": [0, 0, 0]}},
         "jaw": {"rotation": {"0.0": [0, 0, 0], "0.4": [50, 0, 0], "1.6": [50, 0, 0], "2.0": [0, 0, 0]}},
     }
     for name, rot in spread.items():
@@ -979,7 +984,7 @@ def check_loop_seams(anims):
 
 
 # =============================================================================================== main
-CORE_BONES = ["root", "body", "neck1", "neck2", "head", "jaw", "tail1", "tail2", "tail3", "tail4",
+CORE_BONES = ["root", "body", "neck1", "neck2", "head", "skull", "mouth", "jaw", "tail1", "tail2", "tail3", "tail4",
               "wing_left", "wing_left_tip", "wing_right", "wing_right_tip"] + [
     f"{a}_{b}_leg{c}" for a in ("front", "back") for b in ("left", "right") for c in ("", "_lower")]
 

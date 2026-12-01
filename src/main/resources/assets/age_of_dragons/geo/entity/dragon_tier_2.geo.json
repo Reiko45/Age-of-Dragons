@@ -1123,6 +1123,15 @@
       0,
       31.4,
       -40
+     ]
+    },
+    {
+     "name": "skull",
+     "parent": "head",
+     "pivot": [
+      0,
+      31.4,
+      -40
      ],
      "rotation": [
       30,
@@ -1574,7 +1583,7 @@
     },
     {
      "name": "jaw",
-     "parent": "head",
+     "parent": "skull",
      "pivot": [
       0,
       26.9,
@@ -1792,8 +1801,17 @@
      ]
     },
     {
+     "name": "mouth",
+     "parent": "skull",
+     "pivot": [
+      0,
+      29.349999999999998,
+      -67
+     ]
+    },
+    {
      "name": "horn_1_left_1",
-     "parent": "head",
+     "parent": "skull",
      "pivot": [
       4,
       35.8,
@@ -1921,7 +1939,7 @@
     },
     {
      "name": "horn_1_right_1",
-     "parent": "head",
+     "parent": "skull",
      "pivot": [
       -4,
       35.8,

@@ -93,6 +93,9 @@ public class DragonEntity extends Monster implements GeoEntity {
 
     private int growthPoints;
     private boolean hasGrown;
+    /** Client-side: how far the rendered fire jet is out (0..1), so it bursts out and dies away smoothly. */
+    private float flamePower;
+    private float flamePowerO;
     /** Ticks spent in the current flight; used by the landing goal. */
     private int flightTicks;
 
@@ -225,6 +228,11 @@ public class DragonEntity extends Monster implements GeoEntity {
 
     public DragonFireBreath getBreath() {
         return this.breath;
+    }
+
+    /** Client-side fire jet strength (0 = off, 1 = full length), interpolated for rendering. */
+    public float getFlamePower(float partialTick) {
+        return Mth.lerp(partialTick, this.flamePowerO, this.flamePower);
     }
 
     public DragonTailMotion getTailMotion() {
@@ -387,6 +395,8 @@ public class DragonEntity extends Monster implements GeoEntity {
         super.tick();
         if (this.level().isClientSide) {
             this.tailMotion.tick(this);
+            this.flamePowerO = this.flamePower;
+            this.flamePower = this.isBreathing() ? Math.min(1.0F, this.flamePower + 0.25F) : Math.max(0.0F, this.flamePower - 0.2F);
         } else {
             this.breath.tick();
             if (this.isFlying()) {

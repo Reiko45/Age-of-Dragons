@@ -1569,6 +1569,15 @@
       0,
       37.28,
       -48
+     ]
+    },
+    {
+     "name": "skull",
+     "parent": "head",
+     "pivot": [
+      0,
+      37.28,
+      -48
      ],
      "rotation": [
       33,
@@ -1952,7 +1961,7 @@
     },
     {
      "name": "cheek_left_1",
-     "parent": "head",
+     "parent": "skull",
      "pivot": [
       7.5,
       33.78,
@@ -1984,7 +1993,7 @@
     },
     {
      "name": "cheek_left_2",
-     "parent": "head",
+     "parent": "skull",
      "pivot": [
       7.5,
       35.78,
@@ -2016,7 +2025,7 @@
     },
     {
      "name": "cheek_right_1",
-     "parent": "head",
+     "parent": "skull",
      "pivot": [
       -7.5,
       33.78,
@@ -2048,7 +2057,7 @@
     },
     {
      "name": "cheek_right_2",
-     "parent": "head",
+     "parent": "skull",
      "pivot": [
       -7.5,
       35.78,
@@ -2080,7 +2089,7 @@
     },
     {
      "name": "jaw",
-     "parent": "head",
+     "parent": "skull",
      "pivot": [
       0,
       31.78,
@@ -2426,8 +2435,17 @@
      ]
     },
     {
+     "name": "mouth",
+     "parent": "skull",
+     "pivot": [
+      0,
+      34.93,
+      -79
+     ]
+    },
+    {
      "name": "horn_1_left_1",
-     "parent": "head",
+     "parent": "skull",
      "pivot": [
       5,
       43.13,
@@ -2587,7 +2605,7 @@
     },
     {
      "name": "horn_1_right_1",
-     "parent": "head",
+     "parent": "skull",
      "pivot": [
       -5,
       43.13,
@@ -2747,7 +2765,7 @@
     },
     {
      "name": "horn_2_left_1",
-     "parent": "head",
+     "parent": "skull",
      "pivot": [
       6.5,
       40.53,
@@ -2843,7 +2861,7 @@
     },
     {
      "name": "horn_2_right_1",
-     "parent": "head",
+     "parent": "skull",
      "pivot": [
       -6.5,
       40.53,
@@ -2939,7 +2957,7 @@
     },
     {
      "name": "horn_3_left_1",
-     "parent": "head",
+     "parent": "skull",
      "pivot": [
       6.5,
       35.980000000000004,
@@ -3035,7 +3053,7 @@
     },
     {
      "name": "horn_3_right_1",
-     "parent": "head",
+     "parent": "skull",
      "pivot": [
       -6.5,
       35.980000000000004,

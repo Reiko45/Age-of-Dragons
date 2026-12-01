@@ -13,6 +13,12 @@ Requires **NeoForge 21.1.x** and **GeckoLib 4.9.x** (`geckolib-neoforge-1.21.1`)
 | ![A tier 3 Wyrm (Skyrim-dragon sized) next to a villager](docs/ingame_wyrm_vs_villager.png) | ![A tier 5 Ancient Dragon next to a villager](docs/ingame_ancient_vs_villager.png) |
 | ![Tier 4 Elder Dragon flying](docs/ingame_elder_dragon_flying.png) | ![Tier 5 Ancient Dragon at night with glowing veins and eyes](docs/ingame_ancient_dragon_night.png) |
 
+| | |
+|---|---|
+| ![A Wyrm breathing fire](docs/ingame_fire_breath.png) | ![An Ancient Dragon breathing blue soul fire](docs/ingame_blue_fire_breath.png) |
+
+![An Elder Dragon breathing fire at night](docs/ingame_fire_breath_night.png)
+
 ![The five tier models in Blockbench](docs/blockbench_tiers.png)
 
 ## The tiers
@@ -43,8 +49,9 @@ Every number (health, damage, armor, size, speed, breath, XP, spawn weights, gro
 - **Hostile.** Dragons attack players. They also hunt animals (configurable), which feeds their growth.
 - **Flight.** Dragons take off when their target is above them, far away or unreachable on foot. In the air they
   circle the target raining fire, then dive in for a bite and climb away. They land again after a while.
-- **Fire breath.** A cone of flame that damages and ignites everything in front of the dragon, and sets blocks on
-  fire if the `mobGriefing` gamerule is on. Range, damage and duration scale with tier. Tier 5 breathes blue soul fire.
+- **Fire breath.** A jet of real fire (the same animated flames as burning blocks) pours out of the dragon's mouth,
+  follows its head, and glows in the dark. It damages and ignites everything in the cone, and sets blocks on fire if
+  the `mobGriefing` gamerule is on. Range, damage and duration scale with tier. Tier 5 breathes blue soul fire.
 - **Melee.** Bite and claw damage scale with tier. Reach grows with the dragon's size.
 - **Growth.** A kill gives growth points equal to the victim's max health (×2 for players), plus +1 point every 30
   seconds. 150 / 400 / 900 / 2000 points take a dragon to tier 2 / 3 / 4 / 5. Growing up fully heals the dragon, and
@@ -96,9 +103,11 @@ node tools/blockbench/build_bbmodel.mjs
 
 If you edit a model in Blockbench by hand, export from Blockbench (*File → Export → Export GeckoLib Model* and
 *Export Animations*) over the files above and stop using the generator scripts, or they will overwrite your changes.
-Keep the bone names the animations use (`body`, `neck1`, `neck2`, `head`, `jaw`, `tail1`–`tail4`, `wing_left`,
-`wing_left_tip`, the `*_leg` / `*_leg_lower` bones and their right-side twins). In Blockbench the models look twice as
-big as they do in game, because the renderer draws them at half size.
+Keep the bone names the animations use (`body`, `neck1`, `neck2`, `skull`, `jaw`, `tail1`–`tail4`, `wing_left`,
+`wing_left_tip`, the `*_leg` / `*_leg_lower` bones and their right-side twins). `head` is turned in code toward where
+the dragon looks (keep it without rotation; pose the head through `skull`), and the fire jet comes out of the empty
+`mouth` bone at the tip of the snout. In Blockbench the models look twice as big as they do in game, because the
+renderer draws them at half size.
 
 ## Building and testing
 
@@ -127,5 +136,6 @@ and that the tail motion never jumps.
 - `entity/DragonFireBreath.java`: fire breath cone, damage, particles, block fires
 - `entity/DragonTailMotion.java`: procedural tail animation (no loop)
 - `entity/ai/`: flight steering (`DragonMoveControl`) and goals (take off, land, air attack, wander, melee + breath)
-- `client/`: GeckoLib model (model and texture per tier) and renderer (half-size drawing, glow layer)
+- `client/`: GeckoLib model (model and texture per tier), renderer (half-size drawing, glow layer) and
+  `DragonFlameLayer` (the fire jet, drawn from the `mouth` bone)
 - `gametest/DragonGameTests.java`: automated in-game tests

@@ -50,7 +50,7 @@
             ]
           }
         },
-        "head": {
+        "skull": {
           "rotation": {
             "vector": [
               "math.sin((query.anim_time - 0.3) * 90) * -2",
@@ -267,7 +267,7 @@
             ]
           }
         },
-        "head": {
+        "skull": {
           "rotation": {
             "vector": [
               -10,
@@ -379,7 +379,7 @@
             ]
           }
         },
-        "head": {
+        "skull": {
           "rotation": {
             "vector": [
               8,
@@ -448,7 +448,7 @@
             ]
           }
         },
-        "head": {
+        "skull": {
           "rotation": {
             "vector": [
               "-18 + math.sin((query.anim_time) * 720) * 2",
@@ -503,7 +503,7 @@
             }
           }
         },
-        "head": {
+        "skull": {
           "rotation": {
             "0.0": {
               "vector": [
@@ -604,7 +604,7 @@
             }
           }
         },
-        "head": {
+        "skull": {
           "rotation": {
             "0.0": {
               "vector": [
