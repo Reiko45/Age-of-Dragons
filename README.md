@@ -6,22 +6,28 @@ harder and has more health than the one before it. Tier 5 is the strongest. Drag
 
 Requires **NeoForge 21.1.x** and **GeckoLib 4.9.x** (`geckolib-neoforge-1.21.1`).
 
-![All five tiers in game, tier 1 on the left to tier 5 on the right](docs/ingame_tier_lineup.png)
+![All five tiers in game, tier 1 on the left to tier 5 on the right, each with a villager for scale](docs/ingame_tier_lineup.png)
 
 | | |
 |---|---|
-| ![Tier 3 Wyrm](docs/ingame_wyrm.png) | ![Tier 4 Elder Dragon flying](docs/ingame_elder_dragon_flying.png) |
-| ![Tier 5 Ancient Dragon at night with glowing veins and eyes](docs/ingame_ancient_dragon_night.png) | ![The five tier models in Blockbench](docs/blockbench_tiers.png) |
+| ![A tier 3 Wyrm (Skyrim-dragon sized) next to a villager](docs/ingame_wyrm_vs_villager.png) | ![A tier 5 Ancient Dragon next to a villager](docs/ingame_ancient_vs_villager.png) |
+| ![Tier 4 Elder Dragon flying](docs/ingame_elder_dragon_flying.png) | ![Tier 5 Ancient Dragon at night with glowing veins and eyes](docs/ingame_ancient_dragon_night.png) |
+
+![The five tier models in Blockbench](docs/blockbench_tiers.png)
 
 ## The tiers
 
-| Tier | Name | Size | Health | Bite | Armor / Toughness | Fire breath (per hit) | Breath range |
+| Tier | Name | Size (back height / length / wingspan) | Health | Bite | Armor / Toughness | Fire breath (per hit) | Breath range |
 |---|---|---|---|---|---|---|---|
-| 1 | Whelp | 1.0× | 200 | 6 | 4 / 0 | 2 | 6 blocks |
-| 2 | Drake | 1.5× | 500 | 10 | 8 / 2 | 3 | 8 blocks |
-| 3 | Wyrm | 2.0× | 1000 | 15 | 12 / 4 | 4.5 | 11 blocks |
-| 4 | Elder Dragon | 2.75× | 1500 | 22 | 16 / 8 | 6.5 | 14 blocks |
-| 5 | Ancient Dragon | 3.5× | 2000 | 30 | 20 / 12 | 9 | 18 blocks |
+| 1 | Whelp | 2.2 / 8 / 6 blocks | 200 | 6 | 4 / 0 | 2 | 6 blocks |
+| 2 | Drake | 2.8 / 13 / 13 blocks | 500 | 10 | 8 / 2 | 3 | 8 blocks |
+| 3 | Wyrm | 3.5 / 16 / 16 blocks | 1000 | 15 | 12 / 4 | 4.5 | 11 blocks |
+| 4 | Elder Dragon | 4.4 / 21 / 21 blocks | 1500 | 22 | 16 / 8 | 6.5 | 14 blocks |
+| 5 | Ancient Dragon | 5.6 / 26 / 25 blocks | 2000 | 30 | 20 / 12 | 9 | 18 blocks |
+
+Sizes are Skyrim-like: a player is 1.8 blocks tall, so even a Whelp's back is above your head, and a tier 3 Wyrm is
+about the size of a Skyrim dragon. Hitboxes cover the body (3.4 × 2.7 blocks for tier 1, up to 6.1 × 4.9 for tier 5);
+the neck, tail and wings reach well beyond them. Bigger dragons step, flap and sway more slowly.
 
 For comparison, the Ender Dragon has 200 health and the Wither has 300. Vanilla Minecraft caps max health at 1024,
 so the mod raises that cap at startup (through an access transformer). Tier 4 and 5 really get 1500 and 2000 health.
@@ -29,7 +35,8 @@ No other mob's health changes. Size uses vanilla's `scale` attribute, so the hit
 together.
 
 Every number (health, damage, armor, size, speed, breath, XP, spawn weights, growth) is in
-`config/age_of_dragons-common.toml`.
+`config/age_of_dragons-common.toml`. Each tier's size is its `size` setting (1.0 = a 1.6 × 1.3 block hitbox; defaults
+2.1 / 2.4 / 2.7 / 3.2 / 3.8).
 
 ## Behavior
 
@@ -42,7 +49,7 @@ Every number (health, damage, armor, size, speed, breath, XP, spawn weights, gro
 - **Growth.** A kill gives growth points equal to the victim's max health (×2 for players), plus +1 point every 30
   seconds. 150 / 400 / 900 / 2000 points take a dragon to tier 2 / 3 / 4 / 5. Growing up fully heals the dragon, and
   it roars and grows in size. A dragon only grows if it has room to.
-- **Spawning.** Dragons spawn in mountains, badlands and windswept biomes (weights 45/28/15/8/4 for tiers 1–5). In the
+- **Spawning.** Dragons spawn in mountains, badlands and windswept biomes, wherever they have room to stand (weights 45/28/15/8/4 for tiers 1–5). In the
   Nether they spawn in basalt deltas and soul sand valleys, always tier 3 or higher. Tier 4–5 dragons and dragons that
   have grown never despawn.
 - **Loot.** Dragon scales (1–2 at tier 1 up to 8–12 at tier 5, plus Looting) and XP (20 up to 400).

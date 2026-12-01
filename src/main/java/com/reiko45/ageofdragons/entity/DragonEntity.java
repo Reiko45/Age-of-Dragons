@@ -22,6 +22,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
@@ -102,6 +103,27 @@ public class DragonEntity extends Monster implements GeoEntity {
         this.setPathfindingMalus(PathType.DAMAGE_FIRE, 0.0F);
         this.setPathfindingMalus(PathType.LAVA, 8.0F);
         this.setPathfindingMalus(PathType.WATER, -1.0F);
+    }
+
+    /**
+     * Natural spawns only happen where a dragon of tier 1's size fits (the entity type's own box is smaller than
+     * any real dragon, since the scale attribute sizes them up).
+     */
+    public static boolean checkDragonSpawnRules(EntityType<DragonEntity> type, ServerLevelAccessor level, MobSpawnType spawnType,
+                                                BlockPos pos, RandomSource random) {
+        if (!Monster.checkAnyLightMonsterSpawnRules(type, level, spawnType, pos, random)) {
+            return false;
+        }
+        float tier1 = (float) Config.tier(DragonTier.MIN).scale.get().doubleValue();
+        return level.noCollision(type.getDimensions().scale(tier1).makeBoundingBox(Vec3.atBottomCenterOf(pos)));
+    }
+
+    /**
+     * Animation tempo for a dragon of this size: 1.0 at tier 1's default size, slower for bigger dragons (a 4x
+     * larger dragon steps and flaps at half the rate), so huge dragons move with weight instead of scurrying.
+     */
+    public static float motionTempo(float scale) {
+        return Mth.sqrt((float) DragonTier.WHELP.scale / Math.max(0.25F, scale));
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -400,6 +422,16 @@ public class DragonEntity extends Monster implements GeoEntity {
         }
     }
 
+    /**
+     * The neck, tail and wings reach far outside the torso-sized hitbox, so render-culling uses a much bigger box;
+     * otherwise a dragon would vanish whenever its body is just off screen.
+     */
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        double reach = this.getBbWidth() * 2.2;
+        return this.getBoundingBox().inflate(reach, this.getBbHeight() * 1.2, reach);
+    }
+
     @Override
     public boolean causeFallDamage(float fallDistance, float multiplier, DamageSource source) {
         return false;
@@ -499,6 +531,7 @@ public class DragonEntity extends Monster implements GeoEntity {
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new AnimationController<>(this, "movement", 6, state -> {
+            state.getController().setAnimationSpeed(motionTempo(this.getScale()));
             if (this.isFlying()) {
                 return state.setAndContinue(this.tailMotion.isHovering() ? HOVER : FLY);
             }

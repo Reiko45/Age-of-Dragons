@@ -88,10 +88,15 @@ public class DragonFireBreath {
         }
     }
 
-    /** Roughly where the jaws are: in front of the eyes, scaled with the dragon's size. */
+    /**
+     * Roughly where the jaws are in the breath pose: well in front of the body (the neck and head reach about 1.45
+     * hitbox-widths forward) at about the top of the hitbox. Measured from the dragon models; scales with size.
+     */
     public Vec3 mouthPosition() {
         Vec3 look = Vec3.directionFromRotation(0.0F, this.dragon.getYHeadRot());
-        return this.dragon.getEyePosition().add(look.scale(this.dragon.getBbWidth() * 0.75));
+        return this.dragon.position()
+                .add(0.0, this.dragon.getBbHeight() * 1.0, 0.0)
+                .add(look.scale(this.dragon.getBbWidth() * 1.45));
     }
 
     /** Aims at the current target when there is one, otherwise along the head's facing. */

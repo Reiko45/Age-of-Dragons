@@ -120,7 +120,9 @@ public final class Config {
             armor = b.defineInRange("armor", d.armor, 0.0, 30.0);
             armorToughness = b.defineInRange("armorToughness", d.armorToughness, 0.0, 20.0);
             knockbackResistance = b.defineInRange("knockbackResistance", d.knockbackResistance, 0.0, 1.0);
-            scale = b.comment("Size multiplier (1.0 = a 1.6 x 1.3 block hitbox).").defineInRange("scale", d.scale, 0.25, 16.0);
+            scale = b.comment("Size multiplier for the hitbox and model (1.0 = a 1.6 x 1.3 block hitbox). The tier 3",
+                    "default (2.7) is about the size of a Skyrim dragon: ~16 blocks long, ~16 block wingspan.")
+                    .defineInRange("size", d.scale, 0.25, 16.0);
             movementSpeed = b.comment("Walking speed.").defineInRange("movementSpeed", d.movementSpeed, 0.0, 2.0);
             flyingSpeed = b.comment("Flying speed in blocks per tick.").defineInRange("flyingSpeed", d.flyingSpeed, 0.0, 4.0);
             breathDamage = b.comment("Fire breath damage per hit (hits twice a second).").defineInRange("breathDamage", d.breathDamage, 0.0, 2048.0);

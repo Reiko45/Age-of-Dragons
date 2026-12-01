@@ -34,11 +34,15 @@ public final class DragonGameTests {
     // Positions are relative to the structure block, which sits one block below the arena floor (floor = y 1).
     private static final BlockPos CENTER = new BlockPos(7, 2, 7);
     private static final double EPSILON = 1.0E-3;
+    private static final float PLAYER_HEIGHT = 1.8F;
 
     private DragonGameTests() {
     }
 
-    /** Every tier gets exactly its configured stats, and each tier is strictly bigger and tougher than the last. */
+    /**
+     * Every tier gets exactly its configured stats, each tier is strictly bigger and tougher than the last, and even
+     * tier 1 is taller than a player.
+     */
     @GameTest(template = ARENA)
     public static void tierStatsScaleUp(GameTestHelper helper) {
         double lastHealth = 0;
@@ -59,6 +63,8 @@ public final class DragonGameTests {
             helper.assertTrue(dragon.getMaxHealth() > lastHealth, "tier " + tier.level + " should have more health than the tier below");
             helper.assertTrue(dragon.getAttributeValue(Attributes.ATTACK_DAMAGE) > lastDamage, "tier " + tier.level + " should hit harder");
             helper.assertTrue(dragon.getBbWidth() > lastWidth, "tier " + tier.level + " should be bigger");
+            helper.assertTrue(dragon.getBbHeight() > PLAYER_HEIGHT, "tier " + tier.level + " should be taller than a player, is "
+                    + dragon.getBbHeight());
             lastHealth = dragon.getMaxHealth();
             lastDamage = dragon.getAttributeValue(Attributes.ATTACK_DAMAGE);
             lastWidth = dragon.getBbWidth();
@@ -148,10 +154,14 @@ public final class DragonGameTests {
     /** Fire breath damages and ignites a mob in front of the dragon. */
     @GameTest(template = ARENA, timeoutTicks = 120)
     public static void fireBreathBurnsTarget(GameTestHelper helper) {
-        DragonEntity dragon = helper.spawn(ModEntities.DRAGON.get(), new BlockPos(3, 2, 7));
+        DragonEntity dragon = helper.spawn(ModEntities.DRAGON.get(), new BlockPos(2, 2, 7));
         dragon.setNoAi(true);
         dragon.setTier(1, true);
-        Pig pig = helper.spawn(EntityType.PIG, new BlockPos(7, 2, 7));
+        // face +X, toward the pig
+        dragon.setYRot(-90.0F);
+        dragon.setYHeadRot(-90.0F);
+        dragon.yBodyRot = -90.0F;
+        Pig pig = helper.spawn(EntityType.PIG, new BlockPos(11, 2, 7));
         pig.setNoAi(true);
         float pigHealth = pig.getHealth();
         dragon.setTarget(pig);

@@ -17,7 +17,7 @@ import net.minecraft.util.Mth;
 public class DragonTailMotion {
     public static final int SEGMENTS = 4;
 
-    /** One full sway every 3.2 seconds for a standing tier 1 dragon. */
+    /** One full sway every 3.2 seconds for a standing dragon of tier 1's default size. */
     private static final float IDLE_RATE = Mth.TWO_PI / 64.0F;
     private static final float SECONDARY = 0.61F;
     /** Phase wraps after 100 turns: a whole number of cycles for every wave below (x1, x0.61, x0.5), so no jump. */
@@ -53,7 +53,7 @@ public class DragonTailMotion {
         float walk = flying ? 0.0F : Mth.clamp(dragon.walkAnimation.speed(), 0.0F, 1.0F);
 
         // Speed of the sway: faster when walking or flying, slower for bigger dragons.
-        float size = 1.0F / Mth.sqrt(Math.max(0.25F, dragon.getScale()));
+        float size = DragonEntity.motionTempo(dragon.getScale());
         float rate = flying ? (this.hovering ? 2.2F : 1.8F) : 1.0F + 2.5F * walk;
         this.phase += IDLE_RATE * size * rate;
         if (this.phase > WRAP) {
