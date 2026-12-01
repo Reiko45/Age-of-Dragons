@@ -1,0 +1,18 @@
+{
+  "itemGroup.age_of_dragons": "Age of Dragons",
+  "entity.age_of_dragons.dragon": "Dragon",
+  "item.age_of_dragons.dragon_scale": "Dragon Scale",
+  "death.attack.age_of_dragons.dragon_fire": "%1$s was burned to a crisp by %2$s",
+  "death.attack.age_of_dragons.dragon_fire.player": "%1$s was burned to a crisp by %2$s",
+  "death.attack.age_of_dragons.dragon_fire.item": "%1$s was burned to a crisp by %2$s",
+  "entity.age_of_dragons.dragon.whelp": "Whelp",
+  "item.age_of_dragons.whelp_spawn_egg": "Whelp Spawn Egg (Tier 1)",
+  "entity.age_of_dragons.dragon.drake": "Drake",
+  "item.age_of_dragons.drake_spawn_egg": "Drake Spawn Egg (Tier 2)",
+  "entity.age_of_dragons.dragon.wyrm": "Wyrm",
+  "item.age_of_dragons.wyrm_spawn_egg": "Wyrm Spawn Egg (Tier 3)",
+  "entity.age_of_dragons.dragon.elder_dragon": "Elder Dragon",
+  "item.age_of_dragons.elder_dragon_spawn_egg": "Elder Dragon Spawn Egg (Tier 4)",
+  "entity.age_of_dragons.dragon.ancient_dragon": "Ancient Dragon",
+  "item.age_of_dragons.ancient_dragon_spawn_egg": "Ancient Dragon Spawn Egg (Tier 5)"
+}

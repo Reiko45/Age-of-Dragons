@@ -1,0 +1,10 @@
+{
+  "type": "neoforge:add_spawns",
+  "biomes": "#age_of_dragons:spawns_nether_dragons",
+  "spawners": {
+    "type": "age_of_dragons:dragon",
+    "weight": 2,
+    "minCount": 1,
+    "maxCount": 1
+  }
+}
