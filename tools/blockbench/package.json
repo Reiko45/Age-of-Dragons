@@ -1,7 +1,7 @@
 {
   "name": "age-of-dragons-blockbench-tools",
   "private": true,
-  "description": "Drives web Blockbench + the GeckoLib plugin headlessly to build blockbench/dragon.bbmodel",
+  "description": "Drives web Blockbench + the GeckoLib plugin headlessly to build blockbench/dragon_tier_N.bbmodel",
   "scripts": {
     "build": "node build_bbmodel.mjs"
   },
