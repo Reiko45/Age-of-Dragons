@@ -73,6 +73,7 @@ at 2× resolution (32 model pixels per block) and drawn at half size, which give
 | `blockbench/dragon_tier_N.bbmodel` | **Blockbench projects** (GeckoLib format), one per tier, with the texture and all 7 animations. Open them in Blockbench with the *GeckoLib Models & Animations* plugin to keep editing. |
 | `src/main/resources/assets/age_of_dragons/geo/entity/dragon_tier_N.geo.json` | Models the game loads |
 | `src/main/resources/assets/age_of_dragons/animations/entity/dragon.animation.json` | `idle`, `walk`, `fly`, `hover`, `breath`, `bite`, `roar`, shared by every tier |
+| `src/main/java/.../entity/DragonTailMotion.java` | The tail is animated in code, not keyframed, so it never loops: a wave travels down it, mixed with a slower wave that never lines up with the first. Its speed and amplitude blend smoothly between standing, walking and flying. It swings out when the dragon turns and trails behind when it climbs or dives. (In Blockbench the tail stays still.) |
 | `src/main/resources/assets/age_of_dragons/textures/entity/dragon/tier_N.png` (+ `_glowmask`) | Texture per tier, and what glows |
 | `blockbench/previews/` | Blockbench renders of every tier: 3/4, side, top, head, and animation poses |
 
@@ -108,7 +109,8 @@ big as they do in game, because the renderer draws them at half size.
 
 `./gradlew runClient -PquickPlayWorld=<save name>` loads straight into a singleplayer world. The GameTests check that
 every tier gets its stats and is strictly bigger and stronger than the tier below. They also check the 2000-health tier
-5, `/summon` with `{Tier:n}`, the tier spawn eggs, growing up, kills feeding growth, and fire breath burning a target.
+5, `/summon` with `{Tier:n}`, the tier spawn eggs, growing up, kills feeding growth, fire breath burning a target,
+and that the tail motion never jumps.
 
 ## Code map
 
@@ -116,6 +118,7 @@ every tier gets its stats and is strictly bigger and stronger than the tier belo
 - `Config.java`: config file (per-tier stats, spawning, growth, breath)
 - `entity/DragonEntity.java`: the dragon (tiers, growth, flight physics, save data, GeckoLib controllers)
 - `entity/DragonFireBreath.java`: fire breath cone, damage, particles, block fires
+- `entity/DragonTailMotion.java`: procedural tail animation (no loop)
 - `entity/ai/`: flight steering (`DragonMoveControl`) and goals (take off, land, air attack, wander, melee + breath)
 - `client/`: GeckoLib model (model and texture per tier) and renderer (half-size drawing, glow layer)
 - `gametest/DragonGameTests.java`: automated in-game tests

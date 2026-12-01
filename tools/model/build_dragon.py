@@ -862,6 +862,9 @@ def paint_scale_item():
 # =============================================================================================== animations
 # Shared by all tiers (same core bone names). Rotations are ADDED to each bone's rest rotation, so these are offsets
 # from the rest pose. Positions are in model pixels (2x resolution).
+# The tail (tail1-tail4) is NOT keyframed: DragonTailMotion animates it in code so it never visibly loops.
+# Every sine in a looping animation must complete whole cycles within the loop (see check_loop_seams), or the
+# animation jumps each time it restarts.
 def wave(speed, amp, phase=0.0, offset=0.0):
     p = f" - {phase}" if phase else ""
     o = f"{offset} + " if offset else ""
@@ -879,20 +882,14 @@ def folded_wings(breathe=0.0):
     return bones
 
 
-def tail_sway(speed, amp, pitch=0.0):
-    return {name: {"rotation": [pitch, wave(speed, amp + 2 * i, phase=0.15 * i), 0]}
-            for i, name in enumerate(["tail1", "tail2", "tail3", "tail4"])}
-
-
 def animations():
     anims = {}
     idle = folded_wings(breathe=2)
     idle.update({
         "neck1": {"rotation": [wave(90, 3), 0, 0]},
-        "head": {"rotation": [wave(90, -2, phase=0.3), wave(45, 6), 0]},
+        "head": {"rotation": [wave(90, -2, phase=0.3), wave(90, 6, phase=0.5), 0]},
         "body": {"position": [0, wave(90, 0.6), 0]},
     })
-    idle.update(tail_sway(60, 4))
     anims["animation.dragon.idle"] = {"loop": True, "animation_length": 4.0, "bones": idle}
 
     walk = folded_wings()
@@ -908,7 +905,6 @@ def animations():
         "body": {"rotation": [0, wave(360, 3), 0], "position": [0, wave(720, 0.8), 0]},
         "neck1": {"rotation": [wave(720, 3), wave(360, -4), 0]},
     })
-    walk.update(tail_sway(360, 6))
     anims["animation.dragon.walk"] = {"loop": True, "animation_length": 1.0, "bones": walk}
 
     tuck = {"front_left_leg": {"rotation": [-45, 0, 0]}, "front_right_leg": {"rotation": [-45, 0, 0]},
@@ -923,7 +919,6 @@ def animations():
         "head": {"rotation": [-10, 0, 0]},
     }
     fly.update(tuck)
-    fly.update(tail_sway(150, 5, pitch=8))
     anims["animation.dragon.fly"] = {"loop": True, "animation_length": 1.2, "bones": fly}
 
     hover = {
@@ -937,7 +932,6 @@ def animations():
         "front_left_leg": {"rotation": [20, 0, 0]}, "front_right_leg": {"rotation": [20, 0, 0]},
         "back_left_leg": {"rotation": [25, 0, 0]}, "back_right_leg": {"rotation": [25, 0, 0]},
     }
-    hover.update(tail_sway(120, 6, pitch=-12))
     anims["animation.dragon.hover"] = {"loop": True, "animation_length": 0.9, "bones": hover}
 
     anims["animation.dragon.breath"] = {"loop": True, "animation_length": 1.0, "bones": {
@@ -963,6 +957,25 @@ def animations():
         roar[name] = {"rotation": {"0.0": FOLD[name], "0.5": rot, "1.5": rot, "2.0": FOLD[name]}}
     anims["animation.dragon.roar"] = {"loop": False, "animation_length": 2.0, "bones": roar}
     return {"format_version": "1.8.0", "animations": anims}
+
+
+def check_loop_seams(anims):
+    """Fail if a looping animation's sine waves don't complete whole cycles in the loop (that makes it jump)."""
+    import re
+    problems = []
+    for name, anim in anims["animations"].items():
+        if not anim.get("loop"):
+            continue
+        length = anim["animation_length"]
+        text = json.dumps(anim["bones"])
+        for speed in re.findall(r"query\.anim_time[^)]*\) \* ([0-9.]+)\)", text):
+            cycles = float(speed) * length / 360.0
+            if abs(cycles - round(cycles)) > 1e-6:
+                problems.append(f"{name}: speed {speed} gives {cycles:.3f} cycles per {length}s loop")
+        if '"tail' in text:
+            problems.append(f"{name}: animates the tail, which DragonTailMotion drives in code")
+    if problems:
+        raise SystemExit("animation loop seams:\n  " + "\n  ".join(problems))
 
 
 # =============================================================================================== main
@@ -991,7 +1004,9 @@ def main():
         glow.save(ASSETS / f"textures/entity/dragon/tier_{tier}_glowmask.png")
         cubes = sum(len(b.cubes) for b in model.bones)
         print(f"tier {tier} ({DESIGNS[tier]['name']}): {len(model.bones)} bones, {cubes} cubes, texture {tex_w}x{tex_h}")
-    (ASSETS / "animations/entity/dragon.animation.json").write_text(json.dumps(animations(), indent=2) + "\n")
+    anims = animations()
+    check_loop_seams(anims)
+    (ASSETS / "animations/entity/dragon.animation.json").write_text(json.dumps(anims, indent=2) + "\n")
     paint_scale_item().save(ASSETS / "textures/item/dragon_scale.png")
 
 

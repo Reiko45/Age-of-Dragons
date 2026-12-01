@@ -87,6 +87,8 @@ public class DragonEntity extends Monster implements GeoEntity {
 
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     private final DragonFireBreath breath = new DragonFireBreath(this);
+    /** Client-side procedural tail animation (see {@link DragonTailMotion}). */
+    private final DragonTailMotion tailMotion = new DragonTailMotion();
 
     private int growthPoints;
     private boolean hasGrown;
@@ -201,6 +203,10 @@ public class DragonEntity extends Monster implements GeoEntity {
 
     public DragonFireBreath getBreath() {
         return this.breath;
+    }
+
+    public DragonTailMotion getTailMotion() {
+        return this.tailMotion;
     }
 
     public Config.TierStats stats() {
@@ -357,7 +363,9 @@ public class DragonEntity extends Monster implements GeoEntity {
     @Override
     public void tick() {
         super.tick();
-        if (!this.level().isClientSide) {
+        if (this.level().isClientSide) {
+            this.tailMotion.tick(this);
+        } else {
             this.breath.tick();
             if (this.isFlying()) {
                 this.flightTicks++;
@@ -492,7 +500,7 @@ public class DragonEntity extends Monster implements GeoEntity {
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new AnimationController<>(this, "movement", 6, state -> {
             if (this.isFlying()) {
-                return state.setAndContinue(this.getDeltaMovement().horizontalDistanceSqr() > 0.01 ? FLY : HOVER);
+                return state.setAndContinue(this.tailMotion.isHovering() ? HOVER : FLY);
             }
             return state.setAndContinue(state.isMoving() ? WALK : IDLE);
         }));

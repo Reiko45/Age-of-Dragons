@@ -3,6 +3,7 @@ package com.reiko45.ageofdragons.gametest;
 import com.reiko45.ageofdragons.AgeOfDragons;
 import com.reiko45.ageofdragons.Config;
 import com.reiko45.ageofdragons.entity.DragonEntity;
+import com.reiko45.ageofdragons.entity.DragonTailMotion;
 import com.reiko45.ageofdragons.entity.DragonTier;
 import com.reiko45.ageofdragons.registry.ModEntities;
 import com.reiko45.ageofdragons.registry.ModItems;
@@ -11,6 +12,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
@@ -159,6 +161,61 @@ public final class DragonGameTests {
             helper.assertTrue(pig.getHealth() < pigHealth || !pig.isAlive(), "pig should be hurt by the breath");
             helper.assertTrue(pig.isOnFire() || !pig.isAlive(), "pig should be on fire");
         });
+    }
+
+    /**
+     * The procedural tail never jumps: over 6000 ticks of standing, walking, turning, flying, hovering, climbing and
+     * diving (long enough for the phase to wrap), each frame continues exactly where the last one ended, no segment
+     * moves more than 12 degrees in a tick, and the tail really moves.
+     */
+    @GameTest(template = ARENA)
+    public static void tailMotionIsContinuous(GameTestHelper helper) {
+        DragonEntity dragon = helper.spawn(ModEntities.DRAGON.get(), CENTER);
+        dragon.setNoAi(true);
+        dragon.setTier(3, true);
+        DragonTailMotion tail = dragon.getTailMotion();
+        Vec3 start = dragon.position();
+        int n = DragonTailMotion.SEGMENTS;
+        float[] prevYaw = new float[n];
+        float[] prevLift = new float[n];
+        float maxStep = 0.0F;
+        float maxYaw = 0.0F;
+        float bodyYaw = 0.0F;
+        for (int t = 0; t < 6000; t++) {
+            int stage = (t / 500) % 4; // stand, walk, fly, hover
+            dragon.setFlying(stage >= 2);
+            dragon.walkAnimation.setSpeed(stage == 1 ? 0.5F + 0.3F * Mth.sin(t * 0.05F) : 0.0F);
+            float turnRate = stage == 0 ? 0.0F : 10.0F * Mth.sin(t * 0.03F);
+            dragon.yBodyRotO = bodyYaw;
+            bodyYaw += turnRate;
+            dragon.yBodyRot = bodyYaw;
+            double speed = stage == 2 ? 0.5 : stage == 1 ? 0.15 : 0.0;
+            double climb = stage >= 2 ? 0.3 * Mth.sin(t * 0.02F) : 0.0;
+            dragon.xo = start.x;
+            dragon.yo = start.y;
+            dragon.zo = start.z;
+            dragon.setPosRaw(start.x + speed, start.y + climb, start.z);
+            tail.tick(dragon);
+            for (int i = 0; i < n; i++) {
+                float yaw = tail.segmentYaw(i, 1.0F);
+                float lift = tail.segmentLift(i, 1.0F);
+                helper.assertTrue(Float.isFinite(yaw) && Float.isFinite(lift), "tail angle is not finite at tick " + t);
+                if (t > 0) {
+                    // the start of this tick's interpolation must equal the end of the last one (no frame-to-frame jump)
+                    helper.assertTrue(Math.abs(tail.segmentYaw(i, 0.0F) - prevYaw[i]) < 0.05F
+                            && Math.abs(tail.segmentLift(i, 0.0F) - prevLift[i]) < 0.05F,
+                            "tail segment " + i + " jumps at tick " + t);
+                    maxStep = Math.max(maxStep, Math.max(Math.abs(yaw - prevYaw[i]), Math.abs(lift - prevLift[i])));
+                }
+                maxYaw = Math.max(maxYaw, Math.abs(yaw));
+                prevYaw[i] = yaw;
+                prevLift[i] = lift;
+            }
+        }
+        dragon.setPosRaw(start.x, start.y, start.z);
+        helper.assertTrue(maxStep < 12.0F, "tail moved " + maxStep + " degrees in one tick");
+        helper.assertTrue(maxYaw > 5.0F, "tail barely moves: max " + maxYaw + " degrees");
+        helper.succeed();
     }
 
     private static void assertClose(GameTestHelper helper, double expected, double actual, String what) {
