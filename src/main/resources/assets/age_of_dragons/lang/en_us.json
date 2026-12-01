@@ -14,5 +14,6 @@
   "entity.age_of_dragons.dragon.elder_dragon": "Elder Dragon",
   "item.age_of_dragons.elder_dragon_spawn_egg": "Elder Dragon Spawn Egg (Tier 4)",
   "entity.age_of_dragons.dragon.ancient_dragon": "Ancient Dragon",
-  "item.age_of_dragons.ancient_dragon_spawn_egg": "Ancient Dragon Spawn Egg (Tier 5)"
+  "item.age_of_dragons.ancient_dragon_spawn_egg": "Ancient Dragon Spawn Egg (Tier 5)",
+  "subtitles.age_of_dragons.dragon.roar": "Dragon roars"
 }

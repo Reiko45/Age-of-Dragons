@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import com.reiko45.ageofdragons.registry.ModCreativeTabs;
 import com.reiko45.ageofdragons.registry.ModEntities;
 import com.reiko45.ageofdragons.registry.ModItems;
+import com.reiko45.ageofdragons.registry.ModSounds;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.attributes.RangedAttribute;
 import net.neoforged.bus.api.IEventBus;
@@ -24,6 +25,7 @@ public class AgeOfDragons {
         raiseMaxHealthCap();
         ModEntities.ENTITY_TYPES.register(modBus);
         ModItems.ITEMS.register(modBus);
+        ModSounds.SOUNDS.register(modBus);
         ModCreativeTabs.TABS.register(modBus);
         container.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
     }

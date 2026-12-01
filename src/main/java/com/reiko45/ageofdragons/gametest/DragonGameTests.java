@@ -20,7 +20,9 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -287,6 +289,23 @@ public final class DragonGameTests {
             stream.tick(dragon);
         }
         helper.assertTrue(!stream.hasLivePuffs(stream.renderTime(1.0F)), "the fire should burn out after the breath stops");
+        helper.succeed();
+    }
+
+    /** A dragon roars when it spots a player, and doesn't roar again straight away when it re-targets them. */
+    @GameTest(template = ARENA)
+    public static void roarsWhenItSpotsAPlayer(GameTestHelper helper) {
+        DragonEntity dragon = helper.spawn(ModEntities.DRAGON.get(), CENTER);
+        dragon.setNoAi(true);
+        helper.assertTrue(dragon.getRoarCooldown() == 0, "a new dragon should be ready to roar");
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        dragon.setTarget(player);
+        helper.assertTrue(dragon.getRoarCooldown() == DragonEntity.ROAR_COOLDOWN, "spotting a player should make the dragon roar");
+        dragon.tick();
+        int cooling = dragon.getRoarCooldown();
+        dragon.setTarget(null);
+        dragon.setTarget(player);
+        helper.assertTrue(dragon.getRoarCooldown() == cooling, "the dragon shouldn't roar again while its roar cools down");
         helper.succeed();
     }
 

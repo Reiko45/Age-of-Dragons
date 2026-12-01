@@ -9,6 +9,7 @@ import com.reiko45.ageofdragons.entity.ai.DragonMeleeAttackGoal;
 import com.reiko45.ageofdragons.entity.ai.DragonMoveControl;
 import com.reiko45.ageofdragons.entity.ai.DragonTakeOffGoal;
 import com.reiko45.ageofdragons.entity.ai.DragonTargetGoal;
+import com.reiko45.ageofdragons.registry.ModSounds;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -97,6 +98,8 @@ public class DragonEntity extends Monster implements GeoEntity {
     private final DragonFlameStream flameStream = new DragonFlameStream();
     /** Ticks spent in the current flight; used by the landing goal. */
     private int flightTicks;
+    /** Server-side: ticks until the dragon may roar again. */
+    private int roarCooldown;
 
     public DragonEntity(EntityType<? extends DragonEntity> type, Level level) {
         super(type, level);
@@ -365,9 +368,7 @@ public class DragonEntity extends Monster implements GeoEntity {
         this.hasGrown = true;
         this.setPersistenceRequired();
         if (this.level() instanceof ServerLevel server) {
-            this.triggerAnim("action", "roar");
-            server.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE,
-                    3.0F, this.tierPitch());
+            this.roar(true);
             server.sendParticles(ParticleTypes.FLAME, this.getX(), this.getY() + this.getBbHeight() * 0.5, this.getZ(),
                     60, this.getBbWidth() * 0.6, this.getBbHeight() * 0.4, this.getBbWidth() * 0.6, 0.05);
             server.sendParticles(ParticleTypes.LARGE_SMOKE, this.getX(), this.getY() + this.getBbHeight() * 0.5, this.getZ(),
@@ -396,6 +397,9 @@ public class DragonEntity extends Monster implements GeoEntity {
             this.flameStream.tick(this);
         } else {
             this.breath.tick();
+            if (this.roarCooldown > 0) {
+                this.roarCooldown--;
+            }
             if (this.isFlying()) {
                 this.flightTicks++;
                 this.fallDistance = 0.0F;
@@ -474,6 +478,44 @@ public class DragonEntity extends Monster implements GeoEntity {
 
     // ------------------------------------------------------------------ sounds
 
+    /** Ticks between roars. */
+    public static final int ROAR_COOLDOWN = 160;
+
+    /**
+     * Roars: plays the dragon roar with the roar animation (head up, jaws wide, wings flared). Bigger dragons roar
+     * deeper and are heard further away. Does nothing while the roar is cooling down, unless {@code force}.
+     */
+    public void roar(boolean force) {
+        if (this.level().isClientSide || (!force && this.roarCooldown > 0)) {
+            return;
+        }
+        this.roarCooldown = ROAR_COOLDOWN;
+        this.triggerAnim("action", "roar");
+        float pitch = 1.2F - 0.1F * this.getTier() + (this.random.nextFloat() - 0.5F) * 0.06F;
+        this.level().playSound(null, this.getX(), this.getEyeY(), this.getZ(), ModSounds.DRAGON_ROAR.get(), SoundSource.HOSTILE,
+                1.0F + 0.25F * this.getTier(), pitch);
+    }
+
+    public int getRoarCooldown() {
+        return this.roarCooldown;
+    }
+
+    /** A dragon roars when it spots a player and starts hunting them. */
+    @Override
+    public void setTarget(@Nullable LivingEntity target) {
+        LivingEntity previous = this.getTarget();
+        super.setTarget(target);
+        if (target instanceof Player && target != previous && this.isAlive()) {
+            this.roar(false);
+        }
+    }
+
+    /** The idle sound is the roar too (less often than vanilla mobs' ambient sounds). */
+    @Override
+    public void playAmbientSound() {
+        this.roar(false);
+    }
+
     public float tierPitch() {
         // Bigger dragons sound deeper.
         return 1.35F - 0.15F * this.getTier() + (this.random.nextFloat() - 0.5F) * 0.1F;
@@ -491,7 +533,7 @@ public class DragonEntity extends Monster implements GeoEntity {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.ENDER_DRAGON_AMBIENT;
+        return ModSounds.DRAGON_ROAR.get();
     }
 
     @Override
@@ -506,7 +548,7 @@ public class DragonEntity extends Monster implements GeoEntity {
 
     @Override
     public int getAmbientSoundInterval() {
-        return 240;
+        return 500;
     }
 
     // ------------------------------------------------------------------ save data

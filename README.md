@@ -63,6 +63,16 @@ Every number (health, damage, armor, size, speed, breath length and damage, XP, 
   have grown never despawn.
 - **Loot.** Dragon scales (1–2 at tier 1 up to 8–12 at tier 5, plus Looting) and XP (20 up to 400).
 
+## Sounds
+
+Dragons **roar** when they spot a player, when they grow a tier, and now and then while idle (at most once every
+8 seconds), rearing their head with their jaws wide and wings flared. Bigger dragons roar deeper and can be heard
+further away. Hurt, death and wing-flap sounds are vanilla's.
+
+Roar: "Epic Dragon Roar" by Dragon Studio (Pixabay sound effect #364481), used under the
+Pixabay Content License. File: `src/main/resources/assets/age_of_dragons/sounds/dragon/roar.ogg` (mono Ogg Vorbis, so
+Minecraft plays it positionally); the event is `age_of_dragons:dragon.roar` in `sounds.json`.
+
 ## Spawning dragons for testing
 
 - One spawn egg per tier in the *Age of Dragons* creative tab.
@@ -134,7 +144,8 @@ and that the tail motion never jumps.
 
 - `entity/DragonTier.java`: default stats per tier
 - `Config.java`: config file (per-tier stats, spawning, growth, breath)
-- `entity/DragonEntity.java`: the dragon (tiers, growth, flight physics, save data, GeckoLib controllers)
+- `registry/ModSounds.java`: the dragon roar sound event
+- `entity/DragonEntity.java`: the dragon (tiers, growth, roaring, flight physics, save data, GeckoLib controllers)
 - `entity/DragonFireBreath.java`: fire breath timing, damage cone and travelling flame front, block fires
 - `entity/DragonFlameStream.java`: the flames of a breath (client side): where each one is, how big, how long it lives
 - `entity/DragonTailMotion.java`: procedural tail animation (no loop)

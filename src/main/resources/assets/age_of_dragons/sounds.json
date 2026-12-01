@@ -1,0 +1,11 @@
+{
+  "dragon.roar": {
+    "subtitle": "subtitles.age_of_dragons.dragon.roar",
+    "sounds": [
+      {
+        "name": "age_of_dragons:dragon/roar",
+        "attenuation_distance": 64
+      }
+    ]
+  }
+}
