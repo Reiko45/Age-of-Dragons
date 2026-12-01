@@ -4,7 +4,7 @@
     "sounds": [
       {
         "name": "age_of_dragons:dragon/roar",
-        "attenuation_distance": 64
+        "attenuation_distance": 80
       }
     ]
   }

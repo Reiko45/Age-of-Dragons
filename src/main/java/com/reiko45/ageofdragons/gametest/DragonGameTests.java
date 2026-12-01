@@ -9,6 +9,7 @@ import com.reiko45.ageofdragons.entity.DragonTailMotion;
 import com.reiko45.ageofdragons.entity.DragonTier;
 import com.reiko45.ageofdragons.registry.ModEntities;
 import com.reiko45.ageofdragons.registry.ModItems;
+import com.reiko45.ageofdragons.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -306,6 +307,26 @@ public final class DragonGameTests {
         dragon.setTarget(null);
         dragon.setTarget(player);
         helper.assertTrue(dragon.getRoarCooldown() == cooling, "the dragon shouldn't roar again while its roar cools down");
+        helper.succeed();
+    }
+
+    /**
+     * The roar is turned down: for every tier its volume is above 0 and below 1 (so Minecraft never plays it at full
+     * blast), bigger dragons are a little louder, and it follows the roarVolume config.
+     */
+    @GameTest(template = ARENA)
+    public static void roarVolumeIsTurnedDown(GameTestHelper helper) {
+        float last = 0.0F;
+        for (DragonTier tier : DragonTier.values()) {
+            float volume = DragonEntity.roarVolume(tier.level);
+            helper.assertTrue(volume > 0.0F && volume < 1.0F, "tier " + tier.level + " roar volume should be between 0 and 1, is " + volume);
+            helper.assertTrue(volume > last, "tier " + tier.level + " should roar a little louder than the tier below");
+            double expected = Config.ROAR_VOLUME.get() * (0.8 + 0.1 * tier.level);
+            assertClose(helper, expected, volume, "tier " + tier.level + " roar volume");
+            last = volume;
+        }
+        helper.assertTrue(Math.abs(ModSounds.DRAGON_ROAR.get().getRange(0.5F) - ModSounds.ROAR_RANGE) < EPSILON,
+                "a quiet roar should still be heard " + ModSounds.ROAR_RANGE + " blocks away");
         helper.succeed();
     }
 

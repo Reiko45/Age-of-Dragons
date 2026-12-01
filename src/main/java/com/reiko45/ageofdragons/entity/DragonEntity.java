@@ -483,7 +483,7 @@ public class DragonEntity extends Monster implements GeoEntity {
 
     /**
      * Roars: plays the dragon roar with the roar animation (head up, jaws wide, wings flared). Bigger dragons roar
-     * deeper and are heard further away. Does nothing while the roar is cooling down, unless {@code force}.
+     * deeper and a little louder. Does nothing while the roar is cooling down, unless {@code force}.
      */
     public void roar(boolean force) {
         if (this.level().isClientSide || (!force && this.roarCooldown > 0)) {
@@ -493,7 +493,17 @@ public class DragonEntity extends Monster implements GeoEntity {
         this.triggerAnim("action", "roar");
         float pitch = 1.2F - 0.1F * this.getTier() + (this.random.nextFloat() - 0.5F) * 0.06F;
         this.level().playSound(null, this.getX(), this.getEyeY(), this.getZ(), ModSounds.DRAGON_ROAR.get(), SoundSource.HOSTILE,
-                1.0F + 0.25F * this.getTier(), pitch);
+                roarVolume(this.getTier()), pitch);
+    }
+
+    /**
+     * Volume of a tier's roar: the {@code roarVolume} config, a little louder for bigger dragons, never above 1 (Minecraft
+     * clamps the gain at 1). The hearing range doesn't depend on it: the roar fades out over 80 blocks
+     * (sounds.json {@code attenuation_distance}) and is sent to everyone within 80 (ModSounds).
+     */
+    public static float roarVolume(int tier) {
+        double volume = Config.ROAR_VOLUME.get() * (0.8 + 0.1 * DragonTier.clamp(tier));
+        return (float) Math.min(1.0, volume);
     }
 
     public int getRoarCooldown() {

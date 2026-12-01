@@ -36,6 +36,9 @@ public final class Config {
     // Breath
     public static final ModConfigSpec.BooleanValue BREATH_SETS_FIRES;
 
+    // Sounds
+    public static final ModConfigSpec.DoubleValue ROAR_VOLUME;
+
     static {
         BUILDER.comment("Natural spawning").push("spawning");
         TIER_SPAWN_WEIGHTS = BUILDER
@@ -64,6 +67,13 @@ public final class Config {
         HUNT_ANIMALS = BUILDER
                 .comment("Whether dragons hunt animals (which feeds their growth).")
                 .define("huntAnimals", true);
+        BUILDER.pop();
+
+        BUILDER.comment("Sounds").push("sounds");
+        ROAR_VOLUME = BUILDER
+                .comment("How loud a dragon's roar is up close (1.0 = full volume). Bigger dragons are a little louder.",
+                        "Your own Hostile Creatures volume slider still applies on top.")
+                .defineInRange("roarVolume", 0.45, 0.0, 1.0);
         BUILDER.pop();
 
         BUILDER.comment("Fire breath").push("breath");

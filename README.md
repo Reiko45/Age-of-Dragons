@@ -66,8 +66,9 @@ Every number (health, damage, armor, size, speed, breath length and damage, XP, 
 ## Sounds
 
 Dragons **roar** when they spot a player, when they grow a tier, and now and then while idle (at most once every
-8 seconds), rearing their head with their jaws wide and wings flared. Bigger dragons roar deeper and can be heard
-further away. Hurt, death and wing-flap sounds are vanilla's.
+8 seconds), rearing their head with their jaws wide and wings flared. Bigger dragons roar deeper and a little louder
+further away (up to 80 blocks). How loud the roar is up close is the `roarVolume` setting in
+`config/age_of_dragons-common.toml` (default 0.45; 1.0 = full volume). Hurt, death and wing-flap sounds are vanilla's.
 
 Roar: "Epic Dragon Roar" by Dragon Studio (Pixabay sound effect #364481), used under the
 Pixabay Content License. File: `src/main/resources/assets/age_of_dragons/sounds/dragon/roar.ogg` (mono Ogg Vorbis, so
