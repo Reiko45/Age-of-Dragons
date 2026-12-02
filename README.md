@@ -47,13 +47,18 @@ Every number (health, damage, armor, size, speed, breath length and damage, XP, 
 
 - **Hostile.** Dragons attack players. They also hunt animals (configurable), which feeds their growth.
 - **Flight.** Dragons take off when their target is above them, far away or unreachable on foot. In the air they
-  circle the target raining fire, then dive in for a bite and climb away. They land again after a while.
+  circle the target, stop now and then to hover, turn toward it and breathe fire down on it, then dive in for a bite
+  and climb away. They land again after a while.
 - **Fire breath.** A long stream of real fire (the same animated flames as burning blocks) pours out of the dragon's
   mouth. It leaves the jaws as a narrow, white-hot jet, travels out, and billows into flames that lick upward, with a
   ragged, flickering end. Each flame keeps flying the way it left the mouth, so the stream sweeps in arcs when the
-  head moves, and keeps burning out after the dragon stops breathing. No particles. Damage follows the visible fire:
-  it reaches as far as the flames have travelled, through a 15° cone, igniting everything it touches, and sets blocks
-  on fire if the `mobGriefing` gamerule is on. Tier 5 breathes blue soul fire.
+  head moves, and keeps burning out after the dragon stops breathing. No particles. The fire goes where the dragon's
+  head points, and only what the visible flames touch gets hurt: the damage reaches as far as the flames have
+  travelled, through a 15° cone, igniting everything it touches, and sets blocks on fire if the `mobGriefing` gamerule
+  is on. A dragon has to turn and face its prey to burn it, and it can tilt its head far down to breathe at prey below
+  it. While it breathes, its head stays locked on where it is looking whatever pose its body is in (hovering rears the
+  body up, for example), so the fire you see is exactly where the damage goes. Anything set alight keeps burning for a few seconds after it leaves the fire, as with vanilla fire, so a mob can
+  still die of its burns after the stream has moved on. Tier 5 breathes blue soul fire.
 - **Melee.** Bite and claw damage scale with tier. Reach grows with the dragon's size.
 - **Growth.** A kill gives growth points equal to the victim's max health (×2 for players), plus +1 point every 30
   seconds. 150 / 400 / 900 / 2000 points take a dragon to tier 2 / 3 / 4 / 5. Growing up fully heals the dragon, and
@@ -66,7 +71,7 @@ Every number (health, damage, armor, size, speed, breath length and damage, XP, 
 ## Sounds
 
 Dragons **roar** when they spot a player, when they grow a tier, and now and then while idle (at most once every
-8 seconds), rearing their head with their jaws wide and wings flared. Bigger dragons roar deeper and a little louder,
+8 seconds, and never in the middle of a fire breath), rearing their head with their jaws wide and wings flared. Bigger dragons roar deeper and a little louder,
 and roars carry up to 80 blocks. How loud the roar is up close is the `roarVolume` setting in
 `config/age_of_dragons-common.toml` (default 0.45; 1.0 = full volume). Hurt, death and wing-flap sounds are vanilla's.
 
@@ -138,8 +143,9 @@ renderer draws them at half size.
 
 `./gradlew runClient -PquickPlayWorld=<save name>` loads straight into a singleplayer world. The GameTests check that
 every tier gets its stats and is strictly bigger and stronger than the tier below. They also check the 2000-health tier
-5, `/summon` with `{Tier:n}`, the tier spawn eggs, growing up, kills feeding growth, fire breath burning a target,
-and that the tail motion never jumps.
+5, `/summon` with `{Tier:n}`, the tier spawn eggs, growing up, kills feeding growth, fire breath burning only what
+the head points at (not the dragon's target off to the side), dragons tilting their heads down at prey below them,
+the flame front travelling out, the roar (and never roaring mid-breath), and that the tail motion never jumps.
 
 ## Code map
 
@@ -150,7 +156,9 @@ and that the tail motion never jumps.
 - `entity/DragonFireBreath.java`: fire breath timing, damage cone and travelling flame front, block fires
 - `entity/DragonFlameStream.java`: the flames of a breath (client side): where each one is, how big, how long it lives
 - `entity/DragonTailMotion.java`: procedural tail animation (no loop)
-- `entity/ai/`: flight steering (`DragonMoveControl`) and goals (take off, land, air attack, wander, melee + breath)
-- `client/`: GeckoLib model (model and texture per tier), renderer (half-size drawing, glow layer) and
+- `entity/ai/`: flight steering (`DragonMoveControl`), head aiming from the mouth (`DragonLookControl`) and goals
+  (take off, land, air attack with hover-and-breathe, wander, melee + breath)
+- `client/`: GeckoLib model (model and texture per tier; keeps the snout on the look direction while breathing),
+  renderer (half-size drawing, glow layer) and
   the fire: `DragonMouthLayer` records where the `mouth` bone is, `DragonFlameRenderer` draws the stream
 - `gametest/DragonGameTests.java`: automated in-game tests

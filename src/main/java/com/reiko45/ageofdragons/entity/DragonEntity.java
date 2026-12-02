@@ -5,6 +5,7 @@ import com.reiko45.ageofdragons.Config;
 import com.reiko45.ageofdragons.entity.ai.DragonFlyAttackGoal;
 import com.reiko45.ageofdragons.entity.ai.DragonFlyWanderGoal;
 import com.reiko45.ageofdragons.entity.ai.DragonLandGoal;
+import com.reiko45.ageofdragons.entity.ai.DragonLookControl;
 import com.reiko45.ageofdragons.entity.ai.DragonMeleeAttackGoal;
 import com.reiko45.ageofdragons.entity.ai.DragonMoveControl;
 import com.reiko45.ageofdragons.entity.ai.DragonTakeOffGoal;
@@ -100,10 +101,17 @@ public class DragonEntity extends Monster implements GeoEntity {
     private int flightTicks;
     /** Server-side: ticks until the dragon may roar again. */
     private int roarCooldown;
+    /**
+     * Client-side: how far (0..1) the drawn head is locked onto where the dragon looks, cancelling the tilt the body and
+     * neck get from the current pose. Eases in while the dragon breathes fire (see DragonModel).
+     */
+    private float breathAim;
+    private float breathAimO;
 
     public DragonEntity(EntityType<? extends DragonEntity> type, Level level) {
         super(type, level);
         this.moveControl = new DragonMoveControl(this);
+        this.lookControl = new DragonLookControl(this);
         this.setPathfindingMalus(PathType.DANGER_FIRE, 0.0F);
         this.setPathfindingMalus(PathType.DAMAGE_FIRE, 0.0F);
         this.setPathfindingMalus(PathType.LAVA, 8.0F);
@@ -234,6 +242,14 @@ public class DragonEntity extends Monster implements GeoEntity {
 
     public DragonFlameStream getFlameStream() {
         return this.flameStream;
+    }
+
+    /** How much per tick the drawn head locks onto (or lets go of) the look direction when a breath starts (or ends). */
+    private static final float BREATH_AIM_SPEED = 0.25F;
+
+    /** Client-side: how far the drawn head is locked onto the look direction, 0..1 (see {@link #breathAim}). */
+    public float getBreathAim(float partialTick) {
+        return Mth.lerp(partialTick, this.breathAimO, this.breathAim);
     }
 
     public DragonTailMotion getTailMotion() {
@@ -393,6 +409,8 @@ public class DragonEntity extends Monster implements GeoEntity {
     public void tick() {
         super.tick();
         if (this.level().isClientSide) {
+            this.breathAimO = this.breathAim;
+            this.breathAim = Mth.approach(this.breathAim, this.isBreathing() ? 1.0F : 0.0F, BREATH_AIM_SPEED);
             this.tailMotion.tick(this);
             this.flameStream.tick(this);
         } else {
@@ -476,19 +494,34 @@ public class DragonEntity extends Monster implements GeoEntity {
         return 60;
     }
 
+    /**
+     * How far a dragon can tilt its head up or down, in degrees. Vanilla mobs stop at 30-40, but a dragon flying above
+     * its prey has to look well down to breathe fire at it (the fire goes where the head points).
+     */
+    public static final float MAX_HEAD_PITCH = 80.0F;
+
+    @Override
+    public int getMaxHeadXRot() {
+        return (int) MAX_HEAD_PITCH;
+    }
+
     // ------------------------------------------------------------------ sounds
 
     /** Ticks between roars. */
     public static final int ROAR_COOLDOWN = 160;
+    /** How long the roar animation (head reared back, jaws wide) lasts. No fire breath meanwhile. */
+    public static final int ROAR_TICKS = 40;
 
     /**
      * Roars: plays the dragon roar with the roar animation (head up, jaws wide, wings flared). Bigger dragons roar
      * deeper and a little louder. Does nothing while the roar is cooling down, unless {@code force}.
      */
     public void roar(boolean force) {
-        if (this.level().isClientSide || (!force && this.roarCooldown > 0)) {
+        if (this.level().isClientSide || (!force && (this.roarCooldown > 0 || this.isBreathing()))) {
             return;
         }
+        // a dragon can't roar and breathe fire at once (the roar rears its head back)
+        this.breath.stop();
         this.roarCooldown = ROAR_COOLDOWN;
         this.triggerAnim("action", "roar");
         float pitch = 1.2F - 0.1F * this.getTier() + (this.random.nextFloat() - 0.5F) * 0.06F;
@@ -508,6 +541,11 @@ public class DragonEntity extends Monster implements GeoEntity {
 
     public int getRoarCooldown() {
         return this.roarCooldown;
+    }
+
+    /** Server-side: whether the roar animation is still playing. */
+    public boolean isRoaring() {
+        return this.roarCooldown > ROAR_COOLDOWN - ROAR_TICKS;
     }
 
     /** A dragon roars when it spots a player and starts hunting them. */

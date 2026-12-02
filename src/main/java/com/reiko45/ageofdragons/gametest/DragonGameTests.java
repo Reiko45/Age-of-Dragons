@@ -156,26 +156,80 @@ public final class DragonGameTests {
         helper.succeed();
     }
 
-    /** Fire breath damages and ignites a mob in front of the dragon. */
+    /**
+     * Fire goes where the head points: a pig straight ahead burns, while a pig off to the side stays untouched even
+     * though it is the dragon's target and well within the breath's length (the bug where unseen mobs still burned).
+     */
     @GameTest(template = ARENA, timeoutTicks = 120)
-    public static void fireBreathBurnsTarget(GameTestHelper helper) {
+    public static void fireBreathBurnsOnlyWhatItFaces(GameTestHelper helper) {
         DragonEntity dragon = helper.spawn(ModEntities.DRAGON.get(), new BlockPos(2, 2, 7));
         dragon.setNoAi(true);
         dragon.setTier(1, true);
-        // face +X, toward the pig
+        Pig ahead = helper.spawn(EntityType.PIG, new BlockPos(11, 2, 7));
+        Pig aside = helper.spawn(EntityType.PIG, new BlockPos(7, 2, 13));
+        ahead.setNoAi(true);
+        aside.setNoAi(true);
+        // head points +X and down at the pig ahead
         dragon.setYRot(-90.0F);
         dragon.setYHeadRot(-90.0F);
         dragon.yBodyRot = -90.0F;
-        Pig pig = helper.spawn(EntityType.PIG, new BlockPos(11, 2, 7));
-        pig.setNoAi(true);
-        float pigHealth = pig.getHealth();
-        dragon.setTarget(pig);
+        Vec3 toAhead = ahead.getBoundingBox().getCenter().subtract(dragon.getBreath().mouthPosition());
+        dragon.setXRot((float) -Math.toDegrees(Math.atan2(toAhead.y, toAhead.horizontalDistance())));
+        helper.assertTrue(dragon.getBreath().isFacing(ahead), "the dragon should be facing the pig ahead");
+        helper.assertTrue(!dragon.getBreath().isFacing(aside), "the dragon should not be facing the pig aside");
+        double asideDistance = aside.position().distanceTo(dragon.getBreath().mouthPosition());
+        helper.assertTrue(asideDistance < dragon.getBreath().length(), "the pig aside should be within the breath's length");
+
+        dragon.setTarget(aside); // targeting the pig aside must not bend the fire toward it
+        float aheadHealth = ahead.getHealth();
+        float asideHealth = aside.getHealth();
         dragon.getBreath().start();
         helper.assertTrue(dragon.isBreathing(), "dragon should be breathing");
-        helper.succeedWhen(() -> {
-            helper.assertTrue(pig.getHealth() < pigHealth || !pig.isAlive(), "pig should be hurt by the breath");
-            helper.assertTrue(pig.isOnFire() || !pig.isAlive(), "pig should be on fire");
+        helper.runAfterDelay(DragonFireBreath.FRONT_TICKS + 2L * DragonFireBreath.DAMAGE_INTERVAL, () -> {
+            helper.assertTrue(ahead.getHealth() < aheadHealth || !ahead.isAlive(), "the pig ahead should be burned");
+            helper.assertTrue(ahead.isOnFire() || !ahead.isAlive(), "the pig ahead should be on fire");
+            helper.assertTrue(aside.getHealth() == asideHealth && !aside.isOnFire(),
+                    "the pig aside should not be touched by fire the dragon isn't pointing at");
+            helper.succeed();
         });
+    }
+
+    /**
+     * A dragon can point its fire at prey below it: standing, at a pig close in under its snout, and hovering, at a pig
+     * on the ground ahead. Both need the head tilted well past vanilla's 30-40 degree limit.
+     */
+    @GameTest(template = ARENA)
+    public static void headTurnsDownToFacePreyBelow(GameTestHelper helper) {
+        DragonEntity standing = helper.spawn(ModEntities.DRAGON.get(), new BlockPos(3, 2, 3));
+        DragonEntity hovering = helper.spawn(ModEntities.DRAGON.get(), new BlockPos(2, 6, 11));
+        Pig underSnout = helper.spawn(EntityType.PIG, new BlockPos(11, 2, 3));
+        Pig onGround = helper.spawn(EntityType.PIG, new BlockPos(12, 2, 11));
+        for (DragonEntity dragon : new DragonEntity[] {standing, hovering}) {
+            dragon.setNoAi(true);
+            dragon.setNoGravity(true);
+            dragon.setTier(3, true);
+            dragon.setYRot(-90.0F);
+            dragon.setYHeadRot(-90.0F);
+            dragon.yBodyRot = -90.0F;
+            dragon.setXRot(0.0F);
+        }
+        underSnout.setNoAi(true);
+        onGround.setNoAi(true);
+        helper.assertTrue(!standing.getBreath().isFacing(underSnout) && !hovering.getBreath().isFacing(onGround),
+                "with level heads, neither dragon should be facing its pig yet");
+        for (int i = 0; i < 20; i++) {
+            standing.getLookControl().setLookAt(underSnout, 30.0F, DragonEntity.MAX_HEAD_PITCH);
+            standing.getLookControl().tick();
+            hovering.getLookControl().setLookAt(onGround, 30.0F, DragonEntity.MAX_HEAD_PITCH);
+            hovering.getLookControl().tick();
+        }
+        helper.assertTrue(standing.getXRot() > 40.0F, "the standing dragon should look steeply down, got " + standing.getXRot());
+        helper.assertTrue(hovering.getXRot() > 40.0F, "the hovering dragon should look steeply down, got " + hovering.getXRot());
+        helper.assertTrue(standing.getBreath().isFacing(underSnout), "the standing dragon should face the pig under its snout");
+        helper.assertTrue(hovering.getBreath().isFacing(onGround), "the hovering dragon should face the pig below it");
+        helper.assertTrue(!standing.getBreath().isFacing(onGround) && !hovering.getBreath().isFacing(underSnout),
+                "each dragon should only face its own pig");
+        helper.succeed();
     }
 
     /**
@@ -308,6 +362,36 @@ public final class DragonGameTests {
         dragon.setTarget(player);
         helper.assertTrue(dragon.getRoarCooldown() == cooling, "the dragon shouldn't roar again while its roar cools down");
         helper.succeed();
+    }
+
+    /**
+     * A dragon never roars and breathes fire at once (the roar rears its head back, which would throw the fire off
+     * where it is looking): no roar starts mid-breath, no breath starts mid-roar, and a forced roar (growing up) ends
+     * the breath.
+     */
+    @GameTest(template = ARENA)
+    public static void noRoaringWhileBreathing(GameTestHelper helper) {
+        DragonEntity dragon = helper.spawn(ModEntities.DRAGON.get(), CENTER);
+        dragon.setNoAi(true);
+        dragon.setTier(2, true);
+        dragon.getBreath().start();
+        dragon.roar(false);
+        helper.assertTrue(dragon.isBreathing() && !dragon.isRoaring() && dragon.getRoarCooldown() == 0,
+                "a dragon shouldn't roar in the middle of a breath");
+        dragon.roar(true);
+        helper.assertTrue(dragon.isRoaring() && !dragon.isBreathing(), "a forced roar should end the breath");
+
+        DragonEntity other = helper.spawn(ModEntities.DRAGON.get(), new BlockPos(3, 2, 3));
+        other.setNoAi(true);
+        other.setTier(2, true);
+        helper.assertTrue(other.getBreath().isReady(), "a fresh dragon should be ready to breathe");
+        other.roar(false);
+        helper.assertTrue(other.isRoaring() && !other.getBreath().isReady(), "a dragon shouldn't breathe while it is roaring");
+        helper.runAfterDelay(DragonEntity.ROAR_TICKS + 1, () -> {
+            helper.assertTrue(!other.isRoaring() && other.getBreath().isReady(),
+                    "the dragon should be able to breathe again once its roar is over (" + DragonEntity.ROAR_TICKS + " ticks)");
+            helper.succeed();
+        });
     }
 
     /**

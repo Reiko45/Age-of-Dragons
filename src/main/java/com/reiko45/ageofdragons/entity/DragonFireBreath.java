@@ -6,6 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
@@ -19,7 +20,8 @@ import net.neoforged.neoforge.event.EventHooks;
 /**
  * Server-side fire breath: a stream of fire from the dragon's mouth. Damage, length, duration and cooldown come from
  * the dragon's tier. The fire is drawn on the client by the flame stream ({@link DragonFlameStream}); no particles
- * are sent. Damage follows what is drawn: the flame front travels out at the same speed, through the same narrow cone.
+ * are sent. Damage follows what is drawn: the fire goes where the head points (never toward a target the head isn't
+ * facing), the flame front travels out at the same speed, and it burns inside the same narrow cone.
  */
 public class DragonFireBreath {
     /** Ticks between damage pulses. Matches vanilla's hurt-immunity window so every pulse lands. */
@@ -28,7 +30,9 @@ public class DragonFireBreath {
     public static final double CONE_HALF_ANGLE = 15.0;
     /** Ticks for the flame front to travel the whole breath length (also each drawn flame's lifetime). */
     public static final int FRONT_TICKS = 16;
-    private static final double CONE_COS = Math.cos(Math.toRadians(CONE_HALF_ANGLE));
+    private static final double CONE_TAN = Math.tan(Math.toRadians(CONE_HALF_ANGLE));
+    /** A breath only starts when the head points within this many degrees of the target. */
+    public static final double FACING_DEGREES = 12.0;
 
     private final DragonEntity dragon;
     private int ticksLeft;
@@ -40,7 +44,7 @@ public class DragonFireBreath {
     }
 
     public boolean isReady() {
-        return this.cooldown <= 0 && !this.dragon.isBreathing();
+        return this.cooldown <= 0 && !this.dragon.isBreathing() && !this.dragon.isRoaring();
     }
 
     /** How far the fire stream reaches, in blocks. */
@@ -85,7 +89,7 @@ public class DragonFireBreath {
         }
 
         Vec3 origin = this.mouthPosition();
-        Vec3 dir = this.direction(origin);
+        Vec3 dir = this.direction();
         double range = this.reach();
 
         if (this.ticksLeft % 6 == 0) {
@@ -109,16 +113,30 @@ public class DragonFireBreath {
                 .add(look.scale(this.dragon.getBbWidth() * 1.45));
     }
 
-    /** Aims at the current target when there is one, otherwise along the head's facing. */
-    private Vec3 direction(Vec3 origin) {
-        LivingEntity target = this.dragon.getTarget();
-        if (target != null && target.isAlive()) {
-            Vec3 aim = target.getBoundingBox().getCenter().subtract(origin);
-            if (aim.lengthSqr() > 1.0E-4) {
-                return aim.normalize();
-            }
-        }
+    /**
+     * The way the fire goes: where the dragon's head points (its look direction), exactly like the drawn stream, which
+     * pours out of the head's mouth bone. The fire never bends toward a target the head isn't facing.
+     */
+    public Vec3 direction() {
         return this.dragon.getViewVector(1.0F);
+    }
+
+    /** Whether the dragon's head points at {@code target} closely enough for its fire to hit it. */
+    public boolean isFacing(LivingEntity target) {
+        Vec3 origin = this.mouthPosition();
+        Vec3 toTarget = target.getBoundingBox().getCenter().subtract(origin);
+        if (toTarget.lengthSqr() < 1.0E-6) {
+            return true;
+        }
+        double radius = this.streamRadius(toTarget.length()) + target.getBbWidth() * 0.5;
+        double angle = Math.toDegrees(Math.acos(Mth.clamp(toTarget.normalize().dot(this.direction()), -1.0, 1.0)));
+        double allowed = Math.max(FACING_DEGREES, Math.toDegrees(Math.atan2(radius, toTarget.length())));
+        return angle <= allowed;
+    }
+
+    /** Radius of the burning stream at {@code distance} blocks from the mouth. */
+    private double streamRadius(double distance) {
+        return DragonFlameStream.MOUTH_RADIUS * this.dragon.getScale() + Math.max(0.0, distance) * CONE_TAN;
     }
 
     private void damageCone(ServerLevel level, Vec3 origin, Vec3 dir, double range) {
@@ -126,25 +144,31 @@ public class DragonFireBreath {
         float damage = (float) stats.breathDamage.get().doubleValue();
         int burnTicks = (2 + this.dragon.getTier()) * 20;
         DamageSource source = this.dragon.damageSources().source(ModDamageTypes.DRAGON_FIRE, this.dragon);
-        AABB area = new AABB(origin, origin.add(dir.scale(range))).inflate(range * 0.5);
+        AABB area = new AABB(origin, origin.add(dir.scale(range))).inflate(this.streamRadius(range) + 2.0);
 
         for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, area, e -> e != this.dragon && e.isAlive() && !e.isSpectator())) {
-            Vec3 toVictim = victim.getBoundingBox().getCenter().subtract(origin);
-            double distance = toVictim.length();
-            double reach = range + victim.getBbWidth() * 0.5;
-            if (distance > reach) {
-                continue;
-            }
-            // Inside the cone, or so close that the cone hasn't opened up yet.
-            boolean inCone = distance < 1.0E-3 || toVictim.scale(1.0 / distance).dot(dir) >= CONE_COS
-                    || distance < victim.getBbWidth() + 1.0;
-            if (!inCone || !this.hasClearPath(level, origin, victim)) {
+            if (!this.inFlames(origin, dir, range, victim) || !this.hasClearPath(level, origin, victim)) {
                 continue;
             }
             if (victim.hurt(source, damage) || victim.isOnFire()) {
                 victim.igniteForTicks(Math.max(victim.getRemainingFireTicks(), burnTicks));
             }
         }
+    }
+
+    /**
+     * Whether {@code victim} is inside the fire: within how far the flames have reached along the stream, and no further
+     * from its centre line than the stream is wide there (plus the victim's own size).
+     */
+    private boolean inFlames(Vec3 origin, Vec3 dir, double range, LivingEntity victim) {
+        Vec3 toVictim = victim.getBoundingBox().getCenter().subtract(origin);
+        double along = toVictim.dot(dir);
+        double size = victim.getBbWidth() * 0.5 + victim.getBbHeight() * 0.25;
+        if (along < -size || along > range + size) {
+            return false;
+        }
+        double offAxis = toVictim.subtract(dir.scale(along)).length();
+        return offAxis <= this.streamRadius(along) + size;
     }
 
     private boolean hasClearPath(ServerLevel level, Vec3 origin, LivingEntity victim) {
